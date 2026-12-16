@@ -1,4 +1,5 @@
-"""Read-only OpenCode round history for Agent Tree. Never return tool input/output."""
+"""Read-only OpenCode round history for Agent Tree. Include sanitized command summaries."""
+from activity import command_text
 import re
 import sqlite3
 import time
@@ -22,13 +23,14 @@ def safe(value, limit=120):
 
 
 def _read(db, cutoff):
-    sessions = db.execute("""
-        SELECT directory,id,title,time_busy,time_idle,idle_outcome,json_extract(model,'$.id'),json_extract(model,'$.variant')
+    viewed_column = "time_viewed" if any(c[1]=="time_viewed" for c in db.execute("pragma table_info(session_v2)")) else "NULL"
+    sessions = db.execute(f"""
+        SELECT directory,id,title,time_busy,time_idle,idle_outcome,json_extract(model,'$.id'),json_extract(model,'$.variant'),{viewed_column}
         FROM session_v2 WHERE time_updated >= ? AND time_archived IS NULL
         ORDER BY time_updated DESC
     """, (cutoff,))
     nodes = []
-    for directory, sid, title, busy, idle, outcome, model, variant in sessions:
+    for directory, sid, title, busy, idle, outcome, model, variant, viewed in sessions:
         turns = []
         for mid, kind, start, last, prompt, mid_model, effort, result, error, tokens, elapsed in db.execute("""
             SELECT id,type,time_created,time_updated,
@@ -68,6 +70,8 @@ def _read(db, cutoff):
         if not turns:
             continue
         turn = turns[-1]
+        if viewed_column != "NULL" and idle and idle >= (busy or 0) and idle >= turn['start']:
+            turn['nativeUnread'] = (viewed or 0) < idle
         turn['model'] = turn['model'] or safe(model)
         if not turn.get('effort') and turn['model']==model: turn['effort']=variant
         if (busy or 0) > (idle or 0) and busy >= turn['start'] - 5000:
@@ -81,9 +85,9 @@ def _read(db, cutoff):
             turn['status'] = OUTCOMES.get(outcome, 'idle')
             turn['last'] = max(idle, turn['last'])
         index = len(turns)-1
-        for start, last, name, state in db.execute("""
+        for start, last, name, state, command in db.execute("""
             SELECT time_created,time_updated,json_extract(data,'$.name'),
-                   json_extract(data,'$.state.status')
+                   json_extract(data,'$.state.status'),coalesce(json_extract(data,'$.state.input.command'),json_extract(data,'$.input.command'))
             FROM session_part WHERE session_id=? AND type='tool'
             ORDER BY time_created DESC, ordinal DESC
         """, (sid,)):
@@ -94,7 +98,7 @@ def _read(db, cutoff):
             turn = turns[index]
             turn['count'] += 1
             turn['last'] = max(turn['last'], last or start)
-            turn['logs'].append(dict(time=last or start, name=safe(name, 60) or 'tool',
+            turn['logs'].append(dict(time=last or start, command=command_text(command), name=safe(name, 60) or 'tool',
                                      state=safe(state, 30) or 'unknown'))
         for turn in turns:
             turn['logs'] = sorted(turn['logs'], key=lambda x:x['time'], reverse=True)[:40]

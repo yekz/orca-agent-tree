@@ -64,8 +64,14 @@ export const languages = {
     "channel": "渠道",
     "branch": "分支",
     "steps": "步",
+    "markRead": "标为已读",
+    "elapsed": "本轮用时",
     "speed": "输出速度",
-    "reset": "恢复默认"
+    "reset": "恢复默认",
+    "reorder": "拖动排序，也可使用 ↑ ↓ 键",
+    "clear": "清除已完成和已中断的会话",
+    "jump": "在应用中打开会话",
+    "noTab": "无法定位会话，请确认标签页已打开"
   },
   "en": {
     "language": "English",
@@ -132,8 +138,14 @@ export const languages = {
     "channel": "Channel",
     "branch": "Branch",
     "steps": "steps",
+    "markRead": "Mark as read",
+    "elapsed": "Turn elapsed time",
     "speed": "Output speed",
-    "reset": "Reset defaults"
+    "reset": "Reset defaults",
+    "reorder": "Drag to reorder or use ↑ ↓",
+    "clear": "Clear finished and interrupted sessions",
+    "jump": "Open session in app",
+    "noTab": "Could not locate the session. Check that its tab is open."
   },
   "ja": {
     "language": "日本語",
@@ -200,8 +212,14 @@ export const languages = {
     "channel": "チャネル",
     "branch": "ブランチ",
     "steps": "ステップ",
+    "markRead": "既読にする",
+    "elapsed": "このターンの経過時間",
     "speed": "出力速度",
-    "reset": "初期設定に戻す"
+    "reset": "初期設定に戻す",
+    "reorder": "ドラッグまたは ↑ ↓ キーで並べ替え",
+    "clear": "終了・中断したセッションを消去",
+    "jump": "アプリで開く",
+    "noTab": "セッションが見つかりません。タブを確認してください"
   },
   "ko": {
     "language": "한국어",
@@ -268,8 +286,14 @@ export const languages = {
     "channel": "채널",
     "branch": "브랜치",
     "steps": "단계",
+    "markRead": "읽음으로 표시",
+    "elapsed": "현재 턴 경과 시간",
     "speed": "출력 속도",
-    "reset": "기본값 복원"
+    "reset": "기본값 복원",
+    "reorder": "드래그하거나 ↑ ↓ 키로 정렬",
+    "clear": "완료 및 중단된 세션 지우기",
+    "jump": "앱에서 열기",
+    "noTab": "세션을 찾을 수 없습니다. 탭을 확인하세요"
   },
   "fr": {
     "language": "Français",
@@ -336,8 +360,14 @@ export const languages = {
     "channel": "Canal",
     "branch": "Branche",
     "steps": "étapes",
+    "markRead": "Marquer comme lu",
+    "elapsed": "Durée du tour en cours",
     "speed": "Débit de sortie",
-    "reset": "Réinitialiser"
+    "reset": "Réinitialiser",
+    "reorder": "Faites glisser ou utilisez ↑ ↓ pour réorganiser",
+    "clear": "Masquer les sessions terminées ou interrompues",
+    "jump": "Ouvrir dans l’application",
+    "noTab": "Session introuvable. Vérifiez son onglet."
   },
   "de": {
     "language": "Deutsch",
@@ -404,8 +434,14 @@ export const languages = {
     "channel": "Kanal",
     "branch": "Branch",
     "steps": "Schritte",
+    "markRead": "Als gelesen markieren",
+    "elapsed": "Dauer der aktuellen Runde",
     "speed": "Ausgaberate",
-    "reset": "Zurücksetzen"
+    "reset": "Zurücksetzen",
+    "reorder": "Zum Sortieren ziehen oder ↑ ↓ drücken",
+    "clear": "Beendete und unterbrochene Sitzungen ausblenden",
+    "jump": "In der App öffnen",
+    "noTab": "Sitzung nicht gefunden. Bitte Tab prüfen."
   },
   "es": {
     "language": "Español",
@@ -472,8 +508,14 @@ export const languages = {
     "channel": "Canal",
     "branch": "Rama",
     "steps": "pasos",
+    "markRead": "Marcar como leído",
+    "elapsed": "Tiempo del turno actual",
     "speed": "Velocidad de salida",
-    "reset": "Restablecer"
+    "reset": "Restablecer",
+    "reorder": "Arrastra o usa ↑ ↓ para reordenar",
+    "clear": "Ocultar sesiones finalizadas o interrumpidas",
+    "jump": "Abrir en la aplicación",
+    "noTab": "No se encontró la sesión. Comprueba la pestaña."
   },
   "pt": {
     "language": "Português",
@@ -540,8 +582,14 @@ export const languages = {
     "channel": "Canal",
     "branch": "Ramo",
     "steps": "etapas",
+    "markRead": "Marcar como lido",
+    "elapsed": "Tempo do turno atual",
     "speed": "Velocidade de saída",
-    "reset": "Restaurar padrões"
+    "reset": "Restaurar padrões",
+    "reorder": "Arraste ou use ↑ ↓ para reordenar",
+    "clear": "Ocultar sessões concluídas ou interrompidas",
+    "jump": "Abrir no aplicativo",
+    "noTab": "Sessão não encontrada. Verifique a aba."
   },
   "ru": {
     "language": "Русский",
@@ -608,8 +656,14 @@ export const languages = {
     "channel": "Канал",
     "branch": "Ветка",
     "steps": "шагов",
+    "markRead": "Отметить как прочитанное",
+    "elapsed": "Время текущего хода",
     "speed": "Скорость вывода",
-    "reset": "Сбросить"
+    "reset": "Сбросить",
+    "reorder": "Перетащите или используйте ↑ ↓",
+    "clear": "Убрать завершённые и прерванные сеансы",
+    "jump": "Открыть в приложении",
+    "noTab": "Сеанс не найден. Проверьте вкладку."
   },
   "tr": {
     "language": "Türkçe",
@@ -676,8 +730,14 @@ export const languages = {
     "channel": "Kanal",
     "branch": "Dal",
     "steps": "adım",
+    "markRead": "Okundu olarak işaretle",
+    "elapsed": "Geçen tur süresi",
     "speed": "Çıkış hızı",
-    "reset": "Sıfırla"
+    "reset": "Sıfırla",
+    "reorder": "Sıralamak için sürükleyin veya ↑ ↓ kullanın",
+    "clear": "Biten ve kesilen oturumları gizle",
+    "jump": "Uygulamada aç",
+    "noTab": "Oturum bulunamadı. Sekmeyi kontrol edin."
   },
   "id": {
     "language": "Bahasa Indonesia",
@@ -744,8 +804,14 @@ export const languages = {
     "channel": "Kanal",
     "branch": "Cabang",
     "steps": "langkah",
+    "markRead": "Tandai sudah dibaca",
+    "elapsed": "Durasi giliran saat ini",
     "speed": "Kecepatan keluaran",
-    "reset": "Atur ulang"
+    "reset": "Atur ulang",
+    "reorder": "Seret atau gunakan ↑ ↓ untuk mengurutkan",
+    "clear": "Sembunyikan sesi selesai dan terputus",
+    "jump": "Buka di aplikasi",
+    "noTab": "Sesi tidak ditemukan. Periksa tab."
   },
   "hi": {
     "language": "हिन्दी",
@@ -812,8 +878,14 @@ export const languages = {
     "channel": "चैनल",
     "branch": "शाखा",
     "steps": "चरण",
+    "markRead": "पढ़ा हुआ चिह्नित करें",
+    "elapsed": "इस चरण में बीता समय",
     "speed": "आउटपुट गति",
-    "reset": "रीसेट करें"
+    "reset": "रीसेट करें",
+    "reorder": "क्रम बदलने के लिए खींचें या ↑ ↓ दबाएँ",
+    "clear": "पूर्ण और बाधित सत्र हटाएँ",
+    "jump": "ऐप में खोलें",
+    "noTab": "सत्र नहीं मिला। टैब जाँचें।"
   },
   "bn": {
     "language": "বাংলা",
@@ -880,8 +952,14 @@ export const languages = {
     "channel": "চ্যানেল",
     "branch": "শাখা",
     "steps": "ধাপ",
+    "markRead": "পঠিত হিসেবে চিহ্নিত করুন",
+    "elapsed": "বর্তমান পালার অতিবাহিত সময়",
     "speed": "আউটপুটের গতি",
-    "reset": "ডিফল্টে ফিরুন"
+    "reset": "ডিফল্টে ফিরুন",
+    "reorder": "ক্রম বদলাতে টানুন বা ↑ ↓ চাপুন",
+    "clear": "শেষ ও বাধাগ্রস্ত সেশন লুকান",
+    "jump": "অ্যাপে খুলুন",
+    "noTab": "সেশন পাওয়া যায়নি। ট্যাব দেখুন।"
   },
   "ar": {
     "language": "العربية",
@@ -948,8 +1026,14 @@ export const languages = {
     "channel": "القناة",
     "branch": "الفرع",
     "steps": "خطوات",
+    "markRead": "تحديد كمقروء",
+    "elapsed": "الوقت المنقضي في الجولة الحالية",
     "speed": "سرعة الإخراج",
-    "reset": "استعادة الإعدادات"
+    "reset": "استعادة الإعدادات",
+    "reorder": "اسحب لتغيير الترتيب أو استخدم ↑ ↓",
+    "clear": "إخفاء الجلسات المنتهية والمنقطعة",
+    "jump": "فتح في التطبيق",
+    "noTab": "تعذر العثور على الجلسة. تحقق من علامة التبويب"
   },
   "ur": {
     "language": "اردو",
@@ -1016,7 +1100,13 @@ export const languages = {
     "channel": "چینل",
     "branch": "برانچ",
     "steps": "مراحل",
+    "markRead": "پڑھا ہوا نشان زد کریں",
+    "elapsed": "موجودہ باری کا گزرا وقت",
     "speed": "آؤٹ پٹ کی رفتار",
-    "reset": "ڈیفالٹ بحال کریں"
+    "reset": "ڈیفالٹ بحال کریں",
+    "reorder": "ترتیب بدلنے کے لیے گھسیٹیں یا ↑ ↓ استعمال کریں",
+    "clear": "مکمل اور منقطع سیشن چھپائیں",
+    "jump": "ایپ میں کھولیں",
+    "noTab": "سیشن نہیں ملا۔ ٹیب دیکھیں"
   }
 }

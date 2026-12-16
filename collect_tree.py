@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import dsh
+from activity import command_text
 codex_home=Path(os.getenv("CODEX_HOME") or Path.home()/".codex").resolve()
 # Static registration only. Adapters must never be loaded from the monitored workspace.
 ADAPTERS = ("open_watch", "codex_watch")
@@ -82,14 +83,100 @@ def metrics(items, cache, fallback=None):
     return result
 
 
-def orca():
+def orca_context(body):
+    context = body.get("contextUsage") or {}
+    used = context.get("used") or {}
+    if used.get("usedTokens") is not None and used.get("windowTokens"):
+        return used
+    usage = used.get("usage") or {}
+    window = (context.get("window") or {}).get("tokens")
+    if isinstance(usage.get("inputTokens"), (float, int)) and window:
+        total = sum(usage.get(key) or 0 for key in (
+            "inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens", "outputTokens"))
+        return dict(usedTokens=total, windowTokens=window, estimated=True)
+    return {}
+
+
+def selected_model(session):
+    model = (session.get("options") or {}).get("model")
+    if not isinstance(model, str):
+        return ""
+    if model.startswith("["):
+        try:
+            pair = json.loads(model)
+            if isinstance(pair, list) and len(pair)==2 and all(isinstance(x,str) for x in pair):
+                return " / ".join(pair)
+        except ValueError:
+            pass
+        return ""
+    return model
+
+
+def dispatch_links(path):
+    """Latest native dispatch per worker. Never infer ancestry from prompt text."""
+    links={}
+    try:
+        with closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True,timeout=.15)) as db:
+            for child,parent,title,model,effort in db.execute("""
+                select c.assignee_orca_session_id,
+                    coalesce(nullif(c.creator_orca_session_id,''),p.assignee_orca_session_id,
+                        case when c.creator_dispatch_id is null and c.depth<=1 then r.coordinator_orca_session_id end),
+                    coalesce(nullif(t.display_name,''),t.task_title),
+                    case when json_valid(w.start_options) then json_extract(w.start_options,'$.launch.effective.model') end,
+                    case when json_valid(w.start_options) then json_extract(w.start_options,'$.launch.effective.effort') end
+                from dispatch_contexts c left join runs r on r.id=c.run_id
+                left join dispatch_contexts p on p.id=c.creator_dispatch_id and p.run_id=c.run_id
+                left join tasks t on t.id=c.task_id
+                left join worker_dispatches w on w.dispatch_id=c.id
+                where c.assignee_orca_session_id is not null order by c.created_at desc,c.rowid desc
+            """):
+                if child and child not in links:
+                    links[child]=(parent,title,selected_model({'options':{'model':model}}),effort)
+    except sqlite3.Error:
+        return {}
+    return links
+
+
+def open_chats(parts):
+    return {tab['entityId'] for key,tabs in parts.items() if key[0]=='unifiedTabs'
+            for tab in tabs if tab.get('contentType')=='agent-session' and tab.get('entityId')}
+
+
+def filter_closed(data,opened):
+    # Keep independently open workers even when their coordinator tab has closed.
+    hidden={n['id'] for n in data['nodes'] if n['source']=='Orca'
+            and n['id'].removeprefix('Orca:') not in opened}
+    for n in data['nodes']:
+        if n['source']=='Orca' and n['parent'] in hidden:n['parent']=None
+    while True:
+        descendants={n['id'] for n in data['nodes'] if n['parent'] in hidden}
+        if descendants<=hidden:break
+        hidden.update(descendants)
+    data['nodes']=[n for n in data['nodes'] if n['id'] not in hidden]
+    if data['focus'] in hidden:data['focus']=None
+    return data
+
+
+def recent_turns(db,opened):
+    # Include quiet open tabs even after 120 newer turns in other chats.
+    rows=list(db.execute("""select session_id,item_id,payload_json from journal_items
+        where kind='turn' and hidden=0 order by rowid desc limit 120"""))
+    for sid in sorted(opened-{row[0] for row in rows}):
+        row=db.execute("""select session_id,item_id,payload_json from journal_items where
+            session_id=? and kind='turn' and hidden=0 order by rowid desc limit 1""",(sid,)).fetchone()
+        if row:rows.append(row)
+    return rows
+
+
+def orca(opened=frozenset()):
     db=Path(os.environ.get('ORCA_USER_DATA_PATH') or dsh.orca_base())/'agent-session-domain.db'
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.6)) as d:
         d.execute('begin')
         sessions={k:json.loads(v) for k,v in d.execute('select session_id,record_json from agent_session_records')}
         counts=dict(d.execute("select session_id,count(*) from journal_items where kind='turn' and hidden=0 group by session_id"))
         turns={}; commands=[]; native={}; threads={}
-        for sid,key,data in d.execute("""select session_id,item_id,payload_json from journal_items where kind='turn' and hidden=0 order by rowid desc limit 120"""):
+        links_by_child=dispatch_links(db.with_name("orchestration.db"))
+        for sid,key,data in recent_turns(d,opened):
             b=json.loads(data)['body']
             ss=sessions.get(sid,{})
             project=ss.get('location',{}).get('workspaceId','').replace('\\','/').split('/')[-1]
@@ -98,7 +185,13 @@ def orca():
             handles={x.get('handle',{}).get('threadId') for x in links}
             fallback=next(iter(handles)) if len(handles)==1 else None
             start=b.get('startedAt') or b.get('requestedAt') or 0
-            turns[key]=dict(turnCount=counts.get(sid),effort=(ss.get('options') or {}).get('effort'),context=((b.get('contextUsage') or {}).get('used') or {}),fallback=fallback,sid=sid,project=project,workspace=ss.get('location',{}).get('workspaceId') or project,id=key,parent=None,title=project or 'Orca',source='Orca',model=ss.get('provider',''),status=status(b.get('state')),start=start,last=b.get('completedAt') or start,detail='',logs=[],count=0,uid=b.get('userItemId'),tid=b.get('turnId'))
+            turns[key]=dict(turnCount=counts.get(sid),effort=(ss.get('options') or {}).get('effort'),context=orca_context(b),chatName=ss.get('conversationName'),provider=ss.get('provider'),nativeId=(links[-1].get('handle') or {}).get('nativeId') if links else None,fallback=fallback,sid=sid,project=project,workspace=ss.get('location',{}).get('workspaceId') or project,id=key,parent=None,title=project or 'Orca',source='Orca',model=selected_model(ss),status=status(b.get('state')),start=start,last=b.get('completedAt') or start,detail='',logs=[],count=0,uid=b.get('userItemId'),tid=b.get('turnId'))
+        for turn in turns.values():
+            link=links_by_child.get(turn['sid'])
+            if link:
+                parent,title,model,effort=link
+                turn.update(dispatchParent=parent,dispatchTitle=title,
+                            model=turn['model'] or model,effort=turn['effort'] or effort)
         by_user={v['uid']:v for v in turns.values() if v['uid']}
         for key,parent,tid,kind,role,data in d.execute("""select item_id,turn_item_id,codex_thread_id,kind,message_role,payload_json from journal_items where hidden=0 and (kind='tool-call' or message_role in ('user','assistant') or codex_thread_id is not null or item_id like 'orca:subagent%') order by rowid desc limit 12000"""):
             v=turns.get(parent)
@@ -118,11 +211,12 @@ def orca():
             if kind=='tool-call':
                 name=b.get('name','Tool')
                 cmd=(b.get('input') or {}).get('command','') if isinstance(b.get('input'),dict) else ''
+                if not isinstance(cmd,str):cmd=''
                 if re.search(r'(?i)\bopencode(?:\.exe)?\s+run\s+(?!--help)',cmd or ''):
                     commands.append((t,cmd,parent))
                     name='OpenCode · @assignments'
                 v['count']+=1
-                if len(v['logs'])<40:v['logs'].append(dict(time=t,name=name,state=b.get('state','unknown')))
+                if len(v['logs'])<40:v['logs'].append(dict(time=t,name=name,command=command_text(b.get('input')),state=b.get('state','unknown')))
             elif key.startswith('orca:subagent'):
                 for x in b.get('blocks',[]):
                     if x.get('type')=='subagent':native['codex:'+x['id']]=(parent,x)
@@ -141,7 +235,10 @@ def match(v,calls):
 
 def tree():
     warnings=[]
-    try: nodes,calls,native,threads=orca()
+    try: opened=open_chats(dsh.profile_parts())
+    except (OSError,sqlite3.Error,ValueError,TypeError,KeyError,AttributeError):
+        opened=set()
+    try: nodes,calls,native,threads=orca(opened)
     except Exception as e:
         nodes,calls,native,threads={},[],{},{}
         warnings.append('Orca @readError '+type(e).__name__)
@@ -166,7 +263,20 @@ def tree():
         if x.get('lastMessage'):v['detail']=clean(x['lastMessage'])
     try:
         items,errors=dsh.sessions(clean)
-        nodes.update((n['id'],n) for n in items)
+        by_id={n['id']:n for n in items}
+        for v in nodes.values():
+            if v.get('provider')!='dsh' or not isinstance(v.get('nativeId'),str):continue
+            linked=by_id.get('dsh:'+v['nativeId'])
+            if not linked:continue
+            v['model']=v['model'] or linked.get('model')
+            v['effort']=v.get('effort') or linked.get('effort')
+            v['progress']=linked.get('progress')
+            v['tasks']=linked.get('tasks',[])
+            if not v.get('preview'):v['preview']=linked.get('preview')
+            if not v.get('context'):v['context']=linked.get('context')
+            if v.get('turnCount')==1:
+                for field in ('steps','decodeTokens','decodeMs'):v[field]=linked.get(field)
+        nodes.update(by_id)
         if errors:warnings.append(f'DSH · @readError ({errors})')
     except Exception as e:warnings.append('DSH @readError '+type(e).__name__)
     result=[]
@@ -175,7 +285,7 @@ def tree():
         for k in ('title','detail','model'):v[k]=clean(v.get(k))
         if v['status']=='running' and now()-(v['last'] or 0)>300000:v['status']='unknown'
         result.append(v)
-    return sessions_tree(result,warnings)
+    return filter_closed(sessions_tree(result,warnings),opened)
 
 def excerpt(r):
     from open_watch import safe
@@ -233,8 +343,8 @@ def sessions_tree(rows,warnings):
         title=r['title']
         if src=='Orca':
             for x in items:
-                x['model']=models.get(x.get('thread') or x.get('fallback'),'')
-            title=meta.get(r.get('thread')) or next((x['detail'] for x in items if x['detail']),title)
+                x['model']=models.get(x.get('thread') or x.get('fallback'),'') or x['model']
+            title=r.get('chatName') or r.get('dispatchTitle') or meta.get(r.get('thread')) or next((x['detail'] for x in items if x['detail']),title)
         tid=r.get('thread') or r.get('fallback') or r['id'].removeprefix('codex:')
         if tid in goals:r['progress']=dict(goal=goals[tid])
         if src=='OpenCode':title=r['session_title']
@@ -243,10 +353,20 @@ def sessions_tree(rows,warnings):
         if project=='@workspace':ws=project
         ctx=r.get('context') or {}
         used,window=ctx.get('usedTokens'),ctx.get('windowTokens')
-        ctx=dict(used=used,window=window) if isinstance(used,(int,float)) and used>=0 and isinstance(window,(int,float)) and window>0 else None
+        ctx=dict(used=used,window=window,**({'estimated':True} if ctx.get('estimated') else {})) if isinstance(used,(int,float)) and used>=0 and isinstance(window,(int,float)) and window>0 else None
         out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=max(x['last'] for x in items),count=sum(x['count'] for x in items),logs=logs[:24],rounds=[summary(x) for x in reversed(items[-16:])],tasks=r.get('tasks',[]),progress=r.get('progress') or {},total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
+        if 'nativeUnread' in r:out[k]['nativeUnread']=r['nativeUnread']
+        if out[k]['failed']:
+            out[k]['failedAt']=max(x['start'] for x in items if x['status']=='failed')
+        if r['status']=='running':
+            started=r.get('turnStart',r['start'])
+            if isinstance(started,(int,float)) and started>0:out[k]['turnStart']=started
         fallback=branches.get(tid) if src in ("Orca","Codex") else None
         out[k].update(metrics(items,branch_cache,fallback))
+        if src=='Orca' and r.get('dispatchParent'):
+            parent='Orca:'+r['dispatchParent']
+            if parent in buckets and parent!=k:
+                out[k]['parent']=parent
     for n in out.values():
         seen={n['id']}
         p=n
@@ -262,17 +382,56 @@ def sessions_tree(rows,warnings):
     except Exception:credits=None
     return dict(time=now(),focus=focused,credits=credits,warnings=warnings,nodes=sorted(out.values(),key=lambda x:x['last'],reverse=True))
 
-if __name__=='__main__':
-    for line in sys.stdin:
+def serve():
+    import navigation
+    from concurrent.futures import ThreadPoolExecutor
+    available={}
+    output_lock=threading.Lock()
+    cancel=threading.Event()
+
+    def respond(seq, result):
+        line=json.dumps([seq,result],ensure_ascii=False,separators=(',',':'))
+        with output_lock:
+            print(line,flush=True)
+
+    def snapshot(seq):
+        nonlocal available
         try:
             data=tree()
-            result=json.dumps(data,ensure_ascii=False,separators=(',',':'))
-            if len(result.encode())>930000:
+            navigation.annotate(data['nodes'])
+            available={n['id']:n for n in data['nodes'] if n.get('canOpen') or n['source']=='Orca'}
+            if len(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode())>930000:
                 for n in data['nodes']:
                     n['logs']=n['logs'][:5]
                     n['rounds']=n['rounds'][:3]
                 data['warnings'].append('@activity ×5 · @history ×3')
-                result=json.dumps(data,ensure_ascii=False,separators=(',',':'))
-            print(result,flush=True)
-        except Exception as e:
-            print(json.dumps(dict(error=type(e).__name__)),flush=True)
+            respond(seq,data)
+        except Exception as exc:
+            respond(seq,dict(error=type(exc).__name__))
+
+    def navigate(seq,target,event,prepare):
+        try:
+            if prepare:
+                spec=navigation.tab_spec(target["id"]) if target and target["source"]=="Orca" else None
+                respond(seq,dict(workspaceId=spec["workspaceId"],switchProject=spec["switchProject"]) if spec else {})
+                return
+            opened=bool(target and navigation.open_node(target,event))
+            respond(seq,dict(opened=opened,cancelled=event.is_set()))
+        except Exception:
+            respond(seq,dict(opened=False,cancelled=event.is_set()))
+
+    with ThreadPoolExecutor(1) as reader, ThreadPoolExecutor(1) as navigator:
+        navigator.submit(navigation.warm)
+        for line in sys.stdin:
+            seq,key,prepare=json.loads(line)
+            if key is None:
+                reader.submit(snapshot,seq)
+            else:
+                cancel.set()
+                cancel=threading.Event()
+                navigator.submit(navigate,seq,available.get(key),cancel,prepare)
+        cancel.set()
+
+
+if __name__=='__main__':
+    serve()

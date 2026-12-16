@@ -54,6 +54,29 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(len(data["nodes"]), 1)
         self.assertEqual(len(data["warnings"]), 1)
 
+    def test_native_dispatch_and_closed_tabs(self):
+        chats=[dict(sample(i,str(i)),source='Orca',dispatchParent=str(i-1)) for i in (1,2,3)]
+        child=sample(4,'native','demo:1')
+        parts={('unifiedTabs',i):[dict(contentType='agent-session',entityId=str(i))] for i in (2,3)}
+        data=tree.sessions_tree(chats+[child,sample(5,'external')],[])
+        nodes={n['id']:n for n in data['nodes']}
+        self.assertEqual(nodes['Orca:2']['parent'],'Orca:1')
+        tree.filter_closed(data,tree.open_chats(parts))
+        self.assertEqual({n['id'] for n in data['nodes']},{'Orca:2','Orca:3','Demo:external'})
+        self.assertIsNone(nodes['Orca:2']['parent'])
+        self.assertEqual(nodes['Orca:3']['parent'],'Orca:2')
+        tree.filter_closed(data,set())
+        self.assertEqual([n['id'] for n in data['nodes']],['Demo:external'])
+
+    def test_quiet_open_chat(self):
+        import sqlite3
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.execute('create table journal_items(session_id,item_id,payload_json,kind,hidden)')
+        db.executemany("insert into journal_items values(?,?,null,'turn',0)",
+                       [('quiet',0)]+[('busy',i) for i in range(121)])
+        self.assertEqual(len(tree.recent_turns(db,{'quiet','busy'})),121)
+
     def test_progress(self):
         rows = progress.tasks_in_order([dict(id="a", title="Build"),
             dict(parent="a", title="Test", status="active", done=[2, 4])], tree.clean)
@@ -93,6 +116,26 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual(tree.branch_at(worktree), "feature/demo")
             (gitdir/"HEAD").write_text("a"*40)
             self.assertIsNone(tree.branch_at(worktree))
+
+    def test_orca_dsh(self):
+        self.assertEqual(tree.selected_model({"options":{"model":'["trae","deepseek-v4.1-flash"]'}}),
+                         "trae / deepseek-v4.1-flash")
+        context=tree.orca_context({"contextUsage":{"used":{"kind":"estimate","usage":{
+            "inputTokens":100,"cacheReadInputTokens":20}},"window":{"tokens":500}}})
+        self.assertEqual(context,dict(usedTokens=120,windowTokens=500,estimated=True))
+
+    def test_commands(self):
+        from activity import command_text,tool_command
+        self.assertEqual(tool_command(dict(arguments='{"cmd":"git status --short"}')), "git status --short")
+        self.assertNotIn("sensitive",command_text("curl --token sensitive"))
+        self.assertNotIn("sensitive",command_text("git status\nsensitive"))
+
+    def test_external_links(self):
+        import navigation
+        node=dict(source="OpenCode",harness="OpenCode",id="OpenCode:ses_demo")
+        self.assertEqual(navigation.external(node),"opencode://session/ses_demo")
+        self.assertIsNone(navigation.external(dict(node,id="OpenCode:ses_demo?x=1")))
+        self.assertIsNone(navigation.external(dict(node,harness="Orca",source="Orca")))
 
     def test_languages(self):
         languages = json.loads((ROOT/"languages.js").read_text(encoding="utf8").split("=", 1)[1])

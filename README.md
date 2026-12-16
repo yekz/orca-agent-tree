@@ -28,9 +28,13 @@ Track local AI sessions, subagents and task trees by project in the Orca sidebar
 
 Install Agent Tree from Plugins, review the trusted worker access and open the tree icon. Put Python 3.10 or newer on PATH.
 
+On upgrade, review the new grants. Agent Tree uses `workspace:read` and `agent:read` to list workspaces and terminal agents. It uses `workspace:write` to switch workspaces or focus an existing terminal. It neither reads terminal screens nor sends commands.
+
+Running sessions show elapsed turn time at the right edge. New preview text fades in character by character unless reduced motion is enabled. OpenCode issues follow native read status when available. Other issues can be marked as read individually.
+
 ### Data coverage
 
-- Orca shows recent chat turns grouped into sessions, plus the last saved active chat. Codex thread metadata can enrich these sessions.
+- Orca groups open chats with recorded turns by dispatch parent. Click to focus a chat on Windows. Shift-click for details. The current chat stays pinned.
 - Codex Desktop reads local threads, spawn relationships and rollout logs. OpenCode reads its v2 session database and matches unambiguous Orca launches.
 - DeepSeek Harness (DSH) adds goals, team assignments and task trees when present. Local dsh-connect-credits data is optional.
 - DSH reports native steps and decoding statistics. OpenCode counts assistant replies and derives speed from output tokens and streaming time. Orca and Codex omit speed when decoding time is unavailable. The branch label prefers the current worktree HEAD and falls back to Codex thread metadata.
@@ -39,12 +43,12 @@ Install Agent Tree from Plugins, review the trusted worker access and open the t
 If the directory has not indexed the tag yet, use the Git install command below. Review the requested access before approving. The worker needs a trusted Python executable on the Orca host. Restart Orca after changing PATH.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.1
+orca plugin install yekz/orca-agent-tree@v1.0.3
 ```
 
 ## Execution details
 
-Click the team count to reveal completed agents, the progress bar for tasks or a session for tool calls. Reasoning effort and context usage appear after the model when recorded.
+Click the team count to reveal completed agents, the progress bar for tasks or Shift-click a session for tool calls. Reasoning effort and context usage appear after the model when recorded.
 
 Use the settings button beside Refresh to choose which fields appear on each row. The Git branch, turns and steps, and output speed (tok/s) share one line with the session name. Narrow panels hide counts first, then speed, then the branch.
 

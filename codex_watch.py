@@ -1,5 +1,6 @@
 """Read only native Codex thread relations and tool metadata. Includes short assistant previews."""
 import datetime
+from activity import tool_command
 import json
 import os
 import sqlite3
@@ -45,7 +46,7 @@ def _scan(file, child):
                 continue
             try:
                 # Large outputs can contain binary attachments. Only the header is used.
-                if len(line) > 2048 and b'"call_id":' in line[:512]:
+                if b'"function_call"' not in line[:240] and len(line) > 2048 and b'"call_id":' in line[:512]:
                     for marker in (b',"output":', b',"input":', b',"arguments":'):
                         ix = line.find(marker, 0, 768)
                         if ix >= 0 and b'"call_id":' in line[:ix]:
@@ -61,6 +62,7 @@ def _scan(file, child):
                 if record["type"] == "event_msg" and kind in _EVENTS:
                     cache["status"] = _EVENTS[kind]
                     if kind == "task_started":
+                        cache["turnStart"] = t
                         cache["turns"] = cache.get("turns", 0) + 1
                         cache["preview"] = ""
                         cache["turn"] = payload.get("root_turn_id")
@@ -78,7 +80,7 @@ def _scan(file, child):
                     if text and not text.startswith("gAAAA"):cache["preview"]=text[:800]
                 elif record["type"] == "response_item" and kind in _CALLS:
                     cache["count"] += 1
-                    cache["logs"].insert(0,dict(time=t, name=str(payload.get("name") or kind)[:80],
+                    cache["logs"].insert(0,dict(time=t, command=tool_command(payload), name=str(payload.get("name") or kind)[:80],
                                                 state="running" if payload.get("call_id") else payload.get("status") or "unknown", ref=payload.get("call_id")))
                     del cache["logs"][30:]
                 elif kind in ("function_call_output","custom_tool_call_output") and payload.get("call_id"):
@@ -126,6 +128,6 @@ def collect():
                 detail += " · @readError"
             result.append(dict(id="codex:"+r["id"], parent="codex:"+p if p in ids else None,
                 project=Path(r["cwd"]).name,workspace=r["cwd"],origin=r["originator"],title=title if p else (r["name"] or r["title"] or title),source="Codex",model=r["model"] or "",status=status,start=start,last=last,
-                detail=detail,logs=[dict(time=x["time"],name=x["name"],state=x["state"]) for x in c.get("logs",[])],
-                turnCount=c.get("turns"),preview=c.get("preview",""),context=c.get("context"),count=c.get("count",0),root_turn_id=c.get("turn")))
+                detail=detail,logs=[dict(time=x["time"],name=x["name"],command=x.get("command",""),state=x["state"]) for x in c.get("logs",[])],
+                turnStart=c.get("turnStart"),turnCount=c.get("turns"),preview=c.get("preview",""),context=c.get("context"),count=c.get("count",0),root_turn_id=c.get("turn")))
         return result

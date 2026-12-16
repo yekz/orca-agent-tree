@@ -1,3 +1,13 @@
+# 1.0.3
+
+- Group open Orca chats by native dispatch parent. Click a chat to focus its tab on Windows or Shift-click for execution details.
+- List Terminal agents and focus existing panes. Terminal routing was tested with simulated panes. Native chat switching was verified on Windows.
+- Keep finished work visible until acknowledged. Follow OpenCode read status and mark individual issues as read for sources without it.
+- Reorder row fields, see elapsed time for running turns and reveal new output character by character with a short animation that respects reduced motion.
+- Show redacted command excerpts and estimated context usage when available. Review local content before screen sharing.
+
+**Upgrade permissions** — Review `workspace:read` and `agent:read` for workspace and agent inventory, plus `workspace:write` for switching workspaces and focusing existing terminals. The plugin does not read terminal screens or send commands. Requires Python 3.10+ on PATH.
+
 # 1.0.1
 
 - Show the worktree branch, turns and steps, and output speed on the session row when available.

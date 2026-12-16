@@ -40,6 +40,7 @@ Use SQLite URI mode=ro with a short timeout. Skip malformed records individually
 ```sh
 python -B -m unittest discover -s tests -v
 node --check worker.mjs
+node --test tests/terminal.test.mjs
 node --input-type=module --check < panel.js
 orca plugin validate .
 orca plugin check .

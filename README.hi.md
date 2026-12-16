@@ -27,7 +27,7 @@ Orca के साइडबार में प्रोजेक्ट के �
 Python 3.10 या नया संस्करण PATH में जोड़ें। प्लगइन से Agent Tree स्थापित करें, वर्कर की अनुमतियाँ जाँचें और पेड़ का चिह्न खोलें।
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.1
+orca plugin install yekz/orca-agent-tree@v1.0.3
 ```
 
 ## निष्पादन विवरण

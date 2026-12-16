@@ -65,7 +65,6 @@ summary{overflow:hidden}
 #current{--dock:color-mix(in srgb,var(--orca-secondary,var(--fill)) 64%,var(--bg));background:var(--dock);border-top:1px solid var(--line);padding:0 12px 9px}
 #current .dockHead{background:var(--dock);padding:8px 0 5px}
 #current .pinned{gap:9px}
-#current .pinned .model{max-width:39%}
 @media(max-width:330px){.project{margin-inline-start:6px}.stack .stack{margin-inline-start:9px}.model{gap:3px;max-width:37%}.model img{width:13px;height:13px}}
 /* Match the host's completion and in-progress indicators. */
 :root{--finished:#198444;--busy:#b67a00}
@@ -84,7 +83,11 @@ summary{overflow:hidden}
 .dot.failed:after{transform:translateY(-50%) rotate(-45deg)}
 .preview{margin-inline-start:42px}
 @media(prefers-reduced-motion:reduce){.dot.running{animation:none}}
-.project>summary::before{display:none}
+.project>summary::before{
+ position:absolute;inset-inline-start:11px;margin:0;
+ font:inherit;color:inherit;width:.54em;height:.54em;
+}
+[dir=rtl] .project:not([open])>summary::before{transform:rotate(135deg)}
 .project>summary{padding:0 7px 0 23px;font-size:12.5px;line-height:18px;font-weight:400;color:var(--dim)}
 .project>summary small{color:var(--dim);font-size:12px}
 .project>summary:hover{color:var(--fg)}
@@ -95,9 +98,7 @@ summary{overflow:hidden}
 .done>summary{padding-inline-start:3px}
 .agent-group-icon{flex:0 0 16px}
 .done>summary:hover,#current details[data-key="finished"]>summary:hover{color:var(--orca-accent-foreground)}
-.model:has(.channel),#current .pinned .model:has(.channel){max-width:54%;gap:4px}
 .model .channel{font-family:var(--orca-font-sans,system-ui);max-width:76px;flex:0 1 auto}
-.model .channel~span{flex-shrink:0;max-width:68px}
 .progressRow{margin:0 8px 5px 42px;font:12px/1.35 var(--orca-font-mono,monospace);color:var(--dim)}
 #current .progressRow{margin-inline-start:24px}
 #info .progressRow{margin:6px 0}
@@ -137,7 +138,7 @@ summary{overflow:hidden}
 .harness>summary,.project>summary{padding-inline-start:30px;position:relative}
 .harness>summary:before{position:absolute;left:10px}
 .project,.project>.stack{margin-inline-start:0}
-.row .marker{display:grid;place-items:center;width:30px;flex:none;height:100%;background:transparent}
+.row .marker{display:grid;place-items:center;width:30px;flex:none;height:31px;background:transparent}
 .row button.marker:hover .dot{outline:2px solid var(--dim);outline-offset:2px}
 #tree .progressRow,#tree .preview{margin-inline-start:30px}
 #tree .preview{margin-top:3px;margin-bottom:10px}
@@ -153,24 +154,23 @@ footer{border-top:1px solid var(--line);padding:2px 10px;min-height:30px;positio
 .pick>.ctx,.pinned>.ctx,.member .ctx{flex:none;margin-inline-start:0;font:12px/1.3 var(--orca-font-mono,monospace);color:var(--dim);gap:3px}
 .ctx.caution{color:var(--busy)}.ctx.danger{color:var(--orca-destructive)}
 .row .pick:has(.ctx),#current .pinned:has(.ctx){gap:6px}
-.pick:has(.ctx) .model:has(.channel),.member .line:has(.ctx) .model:has(.channel){max-width:46%}
 @media(max-width:350px){.pick>.ctx,.pinned>.ctx{gap:2px}.pick .ctx svg,.pinned .ctx svg{width:13px}.row .pick:has(.ctx){gap:4px}.model:has(.channel) .channel{max-width:46px}}
 .harness>summary .appIcon{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:20px;height:20px;object-fit:contain;border-radius:5px}
 .harness>summary:before{left:auto;right:8px}
 .stack .stack.agents{margin-inline-start:22px}
 #current .dockAgents .pinned{padding-inline-start:25px}
-.metric[aria-expanded=true]{background:var(--fill);color:var(--orca-accent-foreground)}
+button.metric[data-section=team]{background:transparent;text-decoration:none;transition:color .12s ease}
+.metric[data-section=team]:hover{color:var(--fg)}
+.metric[data-section=team][aria-expanded=true]{color:var(--orca-primary,var(--fg))}
+.metric[data-section=team]:focus-visible{outline-offset:2px}
 
 .model .effort{flex:none;font-size:10px;opacity:.9}
-.model:has(.effort),#current .pinned .model:has(.effort){max-width:55%;gap:3px}
-.model:has(.effort) .channel~span:not(.effort){flex:0 1 auto;min-width:22px}
-.model:has(.effort) .channel{flex:0 2 auto}
 
 .languages{position:relative;font:12px var(--orca-font-mono,monospace);color:var(--dim);padding:5px}
 .languages select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .languages:focus-within{outline:1px solid var(--orca-ring)}
 .model,.ctx,.metric,time{direction:ltr;unicode-bidi:isolate}
-nav{gap:clamp(4px,2vw,14px);justify-content:space-between}
+nav{gap:clamp(4px,2vw,14px);justify-content:flex-start}
 nav button{font-size:clamp(11px,3.45vw,13px);overflow-wrap:anywhere}
 .title,.preview{unicode-bidi:plaintext}
 
@@ -184,20 +184,78 @@ nav button{font-size:clamp(11px,3.45vw,13px);overflow-wrap:anywhere}
 #options input{flex:none;accent-color:var(--orca-primary);width:14px;height:14px;margin:0}
 #defaults{border-top:1px solid var(--line);padding:9px 14px;width:100%;font-size:13px}
 .row .pick,#current .pinned,.member>.line{container-type:inline-size;flex-wrap:nowrap}
-.secondary{display:none;flex:0 1 auto;min-width:0;max-width:44cqi;align-items:center;gap:7px;font:11px/1.3 var(--orca-font-mono,monospace);color:var(--dim);white-space:nowrap}
-.secondary>*{display:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.secondary .ref{gap:3px;align-items:center;max-width:clamp(64px,20cqi,146px)}
-.ref svg,.secondary .speed{flex:none}
-.ref bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@container (min-width:300px){
- .secondary:has(.ref),.secondary .ref{display:flex}
+
+#orderHint{padding:8px 14px 2px}
+#options [data-field]{display:flex;align-items:center;border-radius:5px}
+#options [data-field]:hover{background:var(--fill)}
+#options label{flex:1;min-width:0}
+.grip{display:grid;place-items:center;width:29px;height:32px;flex:none;cursor:grab;touch-action:none;color:var(--dim)}
+#options:has(.moving){user-select:none;cursor:grabbing}
+#options .moving{position:relative;z-index:1;box-shadow:0 3px 12px #0003;outline:1px solid var(--orca-primary);background:var(--bg);pointer-events:none}
+.model{max-width:calc(100% - 70px);min-width:0;gap:5px;white-space:nowrap}
+.model .ctx{margin-inline-start:0;flex:none}
+.model .channel{flex-shrink:2}
+.model .elapsed{font:12px/1.4 var(--orca-font-mono,monospace);font-variant-numeric:tabular-nums;flex:none;text-align:right;white-space:nowrap;direction:ltr}
+@container (max-width:260px){
+ .model:has(.elapsed) .channel{display:none}
+ .model .elapsed{font-size:11px}
 }
-@container (min-width:368px){
- .secondary:has(.speed){display:flex}
- .secondary .speed{display:block}
+.model .modelName{max-width:85px;min-width:16px}
+.model .ref,.model .counts,.model .speed{display:none;font-size:11px}
+.model .ref{align-items:center;gap:3px;max-width:clamp(64px,20cqi,146px)}
+.ref svg,.model .speed{flex:none}
+.ref bdi{overflow:hidden;text-overflow:ellipsis}
+@container (min-width:300px){.model .ref{display:flex}}
+@container (min-width:368px){.model .speed{display:block}}
+@container (min-width:440px){.model .counts{display:block;max-width:29cqi}}
+@container (max-width:230px){
+ .model{gap:2px;max-width:calc(100% - 46px)}
+ .model .channel{max-width:32px}
+ .model .ctx{font-size:10px}
 }
-@container (min-width:440px){
- .secondary:has(.counts){display:flex}
- .secondary .counts{display:block;flex:none;max-width:46%}
- .secondary:not(:has(.speed,.ref)) .counts{max-width:100%}
+
+/* Leave breathing room before the metadata without widening the status gutter. */
+:is(.pick,.pinned,.member>.line)>.title:has(+.model){
+ margin-inline-end:clamp(0px,calc(6cqi - 18px),12px);
+}
+
+#clearEnded{display:grid;place-items:center;width:22px;min-width:19px;margin-inline-start:0}
+#clearEnded:disabled{opacity:.35;cursor:default;background:none}
+nav button:is(:hover,:active,:focus){background:transparent}
+nav button:enabled:hover{color:var(--fg)}
+nav button:focus-visible{outline-offset:2px;border-radius:2px}
+.row,.pinnedWrap{position:relative}
+.launch{display:none;position:absolute;inset-inline-end:1px;top:50%;transform:translateY(-50%);width:23px;height:24px;text-align:center;border-radius:5px;background:var(--bg);font-size:17px;color:var(--fg)}
+:is(.row,.pinnedWrap):is(:hover,:focus-within)>.launch{display:grid;place-items:center}
+.launch:hover{background:var(--fill)}
+.row:has(.launch):is(:hover,:focus-within){padding-inline-end:27px}
+.pinnedWrap:has(.launch):is(:hover,:focus-within){padding-inline-end:25px}
+#info .command summary{min-height:28px;height:auto;font-size:12px}
+#info .command code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:12px/1.55 var(--orca-font-mono,monospace);padding:6px 9px;background:var(--fill);border-radius:4px}
+
+.outcome-unread{--outcome:var(--finished)}
+.outcome-failed{--outcome:#df4545}
+:is(.row,.pinnedWrap):is(.outcome-unread,.outcome-failed){
+ background:color-mix(in srgb,var(--outcome) 11%,transparent);
+ color:var(--fg);border-radius:min(7px,var(--r))
+}
+:is(.row,.pinnedWrap):is(.outcome-unread,.outcome-failed):hover{
+ background:color-mix(in srgb,var(--outcome) 17%,transparent)
+}
+.row.selected:is(.outcome-unread,.outcome-failed){
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--outcome) 30%,transparent)
+}
+.pinnedWrap:is(.outcome-unread,.outcome-failed)>.pinned:hover{background:transparent;color:inherit}
+
+.termMark{color:var(--dim);font:11px/1.2 var(--orca-font-mono,monospace)}
+.dot.waiting,.dot.blocked{color:var(--busy);border:2px solid currentColor}
+
+.readIssue{display:grid;place-items:center;width:24px;height:24px;flex:none;margin-inline-start:4px;color:var(--dim);border-radius:5px}
+.readIssue:hover,.readIssue:focus-visible{color:var(--orca-primary,var(--fg));background:transparent}
+.readIssue svg,.metric svg,#clearEnded svg{display:block;flex:none}
+.metric[data-section=team]{line-height:1;gap:4px}
+
+@media (prefers-reduced-motion:no-preference){
+ .preview>span{animation:reveal-character 220ms ease-out backwards}
+ @keyframes reveal-character{from{opacity:0}to{opacity:1}}
 }

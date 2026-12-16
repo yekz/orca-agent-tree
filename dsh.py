@@ -11,12 +11,15 @@ def orca_base():
     if sys.platform=="darwin":return Path.home()/"Library/Application Support/orca"
     return Path(os.getenv("APPDATA") or os.getenv("XDG_CONFIG_HOME") or Path.home()/".config")/"orca"
 
-def active():
+def profile_parts():
     base=Path(os.getenv('ORCA_USER_DATA_PATH') or orca_base())
     p=base/'profiles/local-default/profile-state.db'
     with closing(sqlite3.connect(p.as_uri()+'?mode=ro',uri=True,timeout=.35)) as db:
         parts={tuple(json.loads(k)):json.loads(v) for k,v in db.execute("""select part_key,payload from profile_state_document_parts where domain='workspaceSession' and json_extract(part_key,'$[0]') in ('activeWorktreeId','activeGroupIdByWorktree','tabGroups','unifiedTabs')""")}
-    return focus(parts)
+    return parts
+
+def active():
+    return focus(profile_parts())
 
 def focus(parts):
     w=parts.get(('activeWorktreeId',))
@@ -64,7 +67,7 @@ def read(f,clean):
     if used is None:used=pressure.get('pressureTokens')
     ctx=dict(usedTokens=used,windowTokens=pressure.get('contextWindow'))
     row=dict(effort=model.get('reasoningEffort'),context=ctx,id='dsh:'+sid,source='DSH',parent=None,project=Path(cwd).name,workspace=cwd,title=clean(title)[:90],model=' / '.join(str(model.get(k)) for k in ('provider','model') if model.get(k)),status=status,start=ident.get('createdAt') or last,last=last,count=tl.get('toolCount') or 0,logs=[],preview=val('turnOutline').get('draft'),detail='DSH',tasks=tasks,progress=progress_data(val,clean),turnCount=stats.get('turns') or 1,child=child,sub=bool(sub))
-    row.update(steps=stats.get('steps'), decodeTokens=stats.get('decodeTokens'),
+    row.update(turnStart=(tl.get('activity') or {}).get('open'), steps=stats.get('steps'), decodeTokens=stats.get('decodeTokens'),
                decodeMs=stats.get('decodeMs'), turnCount=stats.get('turns'),
                worktree=val('forgeWorktree').get('cwd') or cwd)
     cache[sid]=(st.st_mtime_ns,row)
