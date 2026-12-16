@@ -7,9 +7,20 @@
 Orca সাইডবারে প্রকল্প অনুযায়ী স্থানীয় AI সেশন, উপ-এজেন্ট ও কাজের গাছ দেখুন।
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## হার্নেস সংযোগ
+
+| অবস্থা | Harness |
+| --- | --- |
+| স্থানীয় হোস্ট | Orca |
+| ✅ সমর্থিত | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| প্রস্তাবিত (এখনো সমর্থিত নয়) | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**PR স্বাগত!** শুধু পড়ার জন্য সেশন তালিকা দিয়ে শুরু করুন। অন্য হার্নেসও যোগ করতে পারেন।
+
+[সংযোগ নির্দেশিকা](CONTRIBUTING.md) · [PR টেমপ্লেট](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

@@ -7,9 +7,20 @@
 تابع جلسات الذكاء الاصطناعي المحلية والوكلاء الفرعيين وشجرة المهام حسب المشروع في شريط Orca الجانبي.
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## تكاملات الأنظمة
+
+| الحالة | Harness |
+| --- | --- |
+| المضيف المحلي | Orca |
+| ✅ مدعوم | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| مرشّح (غير مدعوم حاليًا) | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**نرحّب بطلبات الدمج (PR)!** ابدأ بقائمة جلسات للقراءة فقط. نرحّب أيضًا بأنظمة أخرى.
+
+[دليل التكامل](CONTRIBUTING.md) · [قالب PR](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

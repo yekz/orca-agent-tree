@@ -7,9 +7,20 @@
 Orca のサイドバーでローカルの AI セッション、サブエージェント、タスクツリーをプロジェクト別に確認できます。
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## ハーネス連携
+
+| 状態 | Harness |
+| --- | --- |
+| ローカルホスト | Orca |
+| ✅ 対応済み | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| 候補（未対応） | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**PR 歓迎！** 読み取り専用のセッション一覧から始められます。リストにないハーネスも歓迎します。
+
+[連携ガイド](CONTRIBUTING.md) · [PR テンプレート](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

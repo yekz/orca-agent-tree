@@ -7,9 +7,20 @@
 Consulta sesiones locales de IA, subagentes y tareas por proyecto en la barra lateral de Orca.
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## Integraciones de harness
+
+| Estado | Harness |
+| --- | --- |
+| Host local | Orca |
+| ✅ Compatibles | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| Candidatos (aún sin soporte) | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**¡Aceptamos PR!** Puedes empezar con una lista de sesiones de solo lectura. También aceptamos otras integraciones.
+
+[Guía de integración](CONTRIBUTING.md) · [Plantilla de PR](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

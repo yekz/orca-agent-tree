@@ -7,9 +7,20 @@
 Orca کی سائیڈ بار میں پروجیکٹ کے مطابق مقامی AI سیشن، ذیلی ایجنٹ اور کاموں کا درخت دیکھیں۔
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## ہارنیس انضمام
+
+| حالت | Harness |
+| --- | --- |
+| مقامی میزبان | Orca |
+| ✅ دستیاب | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| امیدوار (ابھی دستیاب نہیں) | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**PR کا خیر مقدم ہے!** صرف پڑھنے کے لیے سیشن کی فہرست سے آغاز کریں۔ دیگر ہارنیس بھی شامل کر سکتے ہیں۔
+
+[انضمام کی رہنمائی](CONTRIBUTING.md) · [PR کا سانچہ](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

@@ -7,9 +7,20 @@
 Pantau sesi AI lokal, subagen, dan pohon tugas per proyek di bilah sisi Orca.
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## Integrasi harness
+
+| Status | Harness |
+| --- | --- |
+| Host lokal | Orca |
+| ✅ Didukung | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| Kandidat (belum didukung) | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**PR sangat diterima!** Mulailah dengan daftar sesi hanya baca. Integrasi lain juga diterima.
+
+[Panduan integrasi](CONTRIBUTING.md) · [Templat PR](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

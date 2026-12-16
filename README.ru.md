@@ -7,9 +7,20 @@
 Следите за локальными сеансами ИИ, субагентами и деревьями задач по проектам на боковой панели Orca.
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## Интеграции
+
+| Статус | Harness |
+| --- | --- |
+| Локальный хост | Orca |
+| ✅ Поддерживаются | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| Кандидаты (пока без поддержки) | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**Приветствуем PR!** Начните со списка сеансов только для чтения. Можно добавить и другие системы.
+
+[Руководство](CONTRIBUTING.md) · [Шаблон PR](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

@@ -7,9 +7,20 @@
 Orca 사이드바에서 로컬 AI 세션, 하위 에이전트, 작업 트리를 프로젝트별로 확인하세요.
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## 하네스 연동
+
+| 상태 | Harness |
+| --- | --- |
+| 로컬 호스트 | Orca |
+| ✅ 지원됨 | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| 후보 (미지원) | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**PR을 환영합니다!** 읽기 전용 세션 목록부터 시작하세요. 목록에 없는 하네스도 환영합니다.
+
+[연동 안내](CONTRIBUTING.md) · [PR 템플릿](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

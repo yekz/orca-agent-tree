@@ -9,9 +9,20 @@
 在 Orca 侧栏按项目查看本机 AI 会话、子代理和任务树。
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## Harness 接入情况
+
+| 状态 | Harness |
+| --- | --- |
+| 本机宿主 | Orca |
+| ✅ 已接入 | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| 待接入候选（尚未支持） | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**欢迎 PR！** 可以从只读会话列表开始，也欢迎适配名单之外的 Harness。
+
+[接入指南](CONTRIBUTING.md) · [PR 模板](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

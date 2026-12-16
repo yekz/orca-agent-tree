@@ -7,9 +7,20 @@
 Orca kenar çubuğunda yerel yapay zekâ oturumlarını, alt ajanları ve görev ağaçlarını projeye göre izleyin.
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## Harness entegrasyonları
+
+| Durum | Harness |
+| --- | --- |
+| Yerel ana sistem | Orca |
+| ✅ Desteklenenler | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| Adaylar (henüz desteklenmiyor) | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**PR’lerinizi bekliyoruz!** Salt okunur bir oturum listesiyle başlayabilirsiniz. Diğer entegrasyonlara da açığız.
+
+[Entegrasyon kılavuzu](CONTRIBUTING.md) · [PR şablonu](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 

@@ -7,9 +7,20 @@
 Orca के साइडबार में प्रोजेक्ट के अनुसार स्थानीय AI सत्र, उप-एजेंट और कार्य वृक्ष देखें।
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
-Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
+
+## हार्नेस एकीकरण
+
+| स्थिति | Harness |
+| --- | --- |
+| स्थानीय होस्ट | Orca |
+| ✅ समर्थित | Codex Desktop · OpenCode · DeepSeek Harness (DSH) |
+| संभावित (अभी समर्थित नहीं) | Claude Code · Gemini CLI · GitHub Copilot CLI · Cursor CLI · Qwen Code · Kimi Code CLI |
+
+**PR का स्वागत है!** केवल पढ़ने योग्य सत्र सूची से शुरुआत करें। अन्य हार्नेस भी जोड़ सकते हैं।
+
+[एकीकरण गाइड](CONTRIBUTING.md) · [PR टेम्पलेट](.github/pull_request_template.md)
 
 ## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 
