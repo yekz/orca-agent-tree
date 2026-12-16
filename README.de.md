@@ -27,7 +27,7 @@ Lokale KI-Sitzungen, Unteragenten und Aufgabenbäume nach Projekt in der Orca-Se
 Python ab 3.10 zum PATH hinzufügen. Agent Tree unter Plugins installieren, die Worker-Rechte prüfen und das Baumsymbol öffnen.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.5
+orca plugin install yekz/orca-agent-tree@v1.0.6
 ```
 
 ## Ausführungsdetails

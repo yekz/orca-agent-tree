@@ -7,6 +7,8 @@ header{padding:10px 10px 6px}.search{flex:1;min-width:0;height:31px;border:1px s
 nav{padding:0 10px;gap:14px;border-bottom:1px solid var(--line)}nav button{padding:6px 0 8px;border-bottom:2px solid transparent;font-size:13px;color:var(--dim)}nav button[aria-pressed=true]{color:var(--fg);font-weight:600;border-color:var(--orca-primary)}
 #notice:not(:empty){font-size:12px;padding:6px 12px;background:var(--orca-muted)}
 main{flex:1;overflow:auto;padding:6px;min-height:60px}
+#tree:has(>.connecting){display:grid;place-items:center}
+.connecting{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim)}
 summary{list-style:none;font-weight:600;height:34px;padding:0 7px;border-radius:var(--r)}
 summary:before,.chev{content:'›';width:11px;flex-shrink:0;font:18px/1 sans-serif;text-align:center;color:var(--dim)}details[open]>summary:before{transform:rotate(90deg)}
 .harness>summary{font-size:15px;height:37px}.harness+.harness{margin-top:6px;border-top:1px solid var(--line);padding-top:5px}
@@ -189,7 +191,11 @@ nav{gap:clamp(4px,2vw,14px);justify-content:flex-start}
 nav button{font-size:clamp(11px,3.45vw,13px);overflow-wrap:anywhere}
 .title,.preview{unicode-bidi:plaintext}
 
-#settings{display:grid;place-items:center}
+#settings,#fold,#reload{display:grid;place-items:center}
+header button svg{display:block;pointer-events:none}
+#fold:disabled{opacity:.4;background:none;cursor:default}
+.connecting{animation:show-connection 0s 800ms backwards}
+@keyframes show-connection{from{visibility:hidden}to{visibility:visible}}
 #fields{color:var(--fg);background:var(--bg);padding:0;width:min(92%,310px);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px #0004}
 #fields::backdrop{background:#0004}
 #closeFields{padding:0 5px;font-size:20px}

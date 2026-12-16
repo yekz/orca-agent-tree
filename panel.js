@@ -482,8 +482,9 @@ function draw(changed){
  }
  for(const d of tree.querySelectorAll('details')){
   const before=d.open
-  d.ontoggle=()=>{if(d.isConnected&&(openMap[d.dataset.key]??before)!==d.open){openMap[d.dataset.key]=d.open;save()}}
+  d.ontoggle=()=>{if(d.isConnected&&d.classList.contains('harness'))updateFold();if(d.isConnected&&(openMap[d.dataset.key]??before)!==d.open){openMap[d.dataset.key]=d.open;save()}}
  }
+ updateFold()
  let picked=map.get(selected),root=picked
  while(root?.parent)root=map.get(root.parent)
  if(!visible.includes(root)&&!(info.hidden===false&&picked&&picked.id===reviewed))picked=visible[0]
@@ -548,11 +549,17 @@ tree.onclick=e=>{
  else if(btn?.dataset.id)chooseSession(btn.dataset.id,false,e.shiftKey)
 }
 $('#toggle').onclick=e=>{info.hidden=!info.hidden;e.target.ariaExpanded=String(!info.hidden);e.target.textContent=L.details}
-$('#fold').onclick=e=>{
- collapsed=!collapsed
- openMap={}
- if(collapsed)for(const n of data?.nodes||[])openMap[n.harness]=false
- e.target.textContent=collapsed?'⇊':'⇈';e.target.title=collapsed?L.expand:L.collapse;save();draw()
+function updateFold(){
+ const button=$('#fold'),groups=tree.querySelectorAll('.harness')
+ button.disabled=!groups.length
+ collapsed=groups.length>0&&Array.from(groups).every(d=>!d.open)
+ button.title=collapsed?L.expand:L.collapse
+ button.setAttribute('aria-label',button.title)
+ button.querySelector('path').setAttribute('d',collapsed?'m7 9 5-5 5 5M7 15l5 5 5-5':'m7 5 5 5 5-5M7 19l5-5 5 5')
+}
+$('#fold').onclick=()=>{
+ for(const group of tree.querySelectorAll('details[data-key]'))openMap[group.dataset.key]=collapsed
+ save();draw()
 }
 $('nav').onclick=e=>{
  if(e.target.closest('#clearEnded')){
@@ -615,11 +622,12 @@ async function pollPreviews(){
  }catch{/* The regular snapshot also refreshes previews. */}
  finally{polling=false}
 }
-async function sync(){
+async function sync(initial=false){
  if(busy)return
  busy=true
+ let refresh=false
  try{
-  const result=await window.orca.plugin.request('snapshot',{}, {timeoutMs:26000})
+  const result=await window.orca.plugin.request('snapshot',{initial:initial===true}, {timeoutMs:26000})
   if(result.error)throw Error(result.error==='python'?L.python:L.readError)
   const localize=value=>value.replace(/@(activity|history|readError|assignments)\b/g,(_,key)=>L[key])
   for(const n of result.nodes){
@@ -635,8 +643,12 @@ async function sync(){
   previousLive.clear();data=result;saveTracked();draw(changed)
   if(Date.now()>=noticeUntil)$('#notice').textContent=result.warnings.join(' · ')
   lastSync=data.time;syncAge()
- }catch(e){$('#notice').textContent=`${L.retry} · `+e.message;if(!lastSync)$('#sync').textContent=L.offline}
- finally{busy=false}
+  refresh=initial===true&&result.cached===true
+ }catch(e){$('#notice').textContent=`${L.retry} · `+e.message;if(!lastSync){
+   tree.querySelector('.connecting')?.remove()
+   $('#sync').textContent=L.offline
+  }}
+ finally{busy=false;if(refresh)void sync()}
 }
 $('#reload').onclick=sync
 
@@ -808,8 +820,10 @@ function translate(){
  }
  $('#query').placeholder=L.search
  $('#toggle').textContent=L.details
- $('#sync').textContent=L.connecting
- if(!data)tree.textContent=L.connecting
+ const loading=tree.querySelector('.connecting span')
+ if(loading)loading.textContent=L.connecting
+ else if(lastSync)syncAge()
+ else $('#sync').textContent=L.offline
  $('#code').textContent=locale.toUpperCase()
 }
 picker.onchange=()=>{
@@ -818,4 +832,4 @@ picker.onchange=()=>{
  L=languages[locale]
  translate();draw();sync()
 }
-translate();sync();setInterval(sync,4000);setInterval(pollPreviews,300);setInterval(()=>{syncAge();updateTimers()},1000)
+translate();updateFold();sync(true);setInterval(sync,4000);setInterval(pollPreviews,300);setInterval(()=>{syncAge();updateTimers()},1000)

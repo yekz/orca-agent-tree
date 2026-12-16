@@ -1,3 +1,11 @@
+# 1.0.6
+
+- Show the centered connection indicator only if loading takes longer than 800 ms. Display the session tree as soon as data arrives.
+- Reopen the panel from a recent successful snapshot while refreshing in the background. The worker keeps the snapshot in memory for up to two minutes.
+- Replace the collapse and refresh symbols with aligned SVG controls. The collapse button reflects the visible groups.
+
+No new permissions.
+
 # 1.0.5
 
 - Follow nested subagents with connector lines that stay aligned as previews expand and collapse.

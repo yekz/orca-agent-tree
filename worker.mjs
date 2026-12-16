@@ -46,6 +46,8 @@ export default function activate(orca){
  const host=orca.host
  let latest=0,lastWorkspace,lastSwitch=0,switching=Promise.resolve()
  let terminals=new Map(),workspaces=[]
+ let cached,expires
+ const ttl=120000
  async function inventory(){
   const result=await host.call('workspace.list',{includeStatus:true})
   workspaces=result.workspaces
@@ -53,11 +55,23 @@ export default function activate(orca){
  }
  async function snapshot(){
   const [data,rows]=await Promise.all([request(),inventory().catch(()=>[])])
-  if(data.nodes)terminals=attachTerminals(data,rows,terminals)
+  if(data.nodes){
+   terminals=attachTerminals(data,rows,terminals)
+   if(!data.warnings?.length){
+    cached=data
+    clearTimeout(expires)
+    expires=setTimeout(()=>{cached=undefined},ttl)
+    expires.unref?.()
+   }
+  }
   return data
  }
  orca.panels.handle('previews',()=>request(null,'previews'))
- orca.panels.handle('snapshot',()=>refreshing??=snapshot().finally(()=>{refreshing=null}))
+ orca.panels.handle('snapshot',input=>{
+  // A recreated panel can paint immediately. Live refreshes always bypass this cache.
+  if(input?.initial===true&&cached&&Date.now()-cached.time<ttl)return {...cached,cached:true}
+  return refreshing??=snapshot().finally(()=>{refreshing=null})
+ })
  orca.panels.handle('openSession',async input=>{
   const key=input?.id
   if(typeof key!=='string'||!/^[a-zA-Z0-9:_-]{8,300}$/.test(key))return {opened:false}
