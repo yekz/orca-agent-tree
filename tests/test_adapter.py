@@ -117,6 +117,17 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(read(),'Earlier\n\n---\n\nfinal')
         self.assertFalse(streams.entries)
 
+    def test_new_turn_starts_with_empty_preview(self):
+        old=dict(sample(1,'chat'),source='Orca',preview='Earlier turn')
+        new=dict(sample(2,'chat',state='running'),source='Orca')
+        for state in ('running','completed'):
+            new['status']=state
+            node=tree.sessions_tree([old,new],[])['nodes'][0]
+            self.assertEqual(node['preview'],'')
+        new['preview']='Current turn only'
+        node=tree.sessions_tree([old,new],[])['nodes'][0]
+        self.assertEqual(node['preview'],'Current turn only')
+
     def test_preview_redacts_before_clipping(self):
         text='start\n'+'long '*1200+'\npassword: dont-show\n[docs](https://example.org)\nend'
         preview=tree.excerpt({'preview':text})

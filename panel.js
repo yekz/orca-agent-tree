@@ -214,7 +214,8 @@ function trackChanges(next){
 
   if(['running','blocked','waiting'].includes(n.status))waiting.delete(n.id)
   else if((before?.active||previousLive.has(n.id))&&['completed','failed','interrupted','idle'].includes(n.status))waiting.add(n.id)
-  if(before&&waiting.has(n.id)&&!n.preview)n.preview=before.preview
+  const sameTurn=before&&before.total===n.total&&before.rounds[0]?.start===n.rounds[0]?.start
+  if(sameTurn&&n.source!=='Orca'&&waiting.has(n.id)&&!n.preview)n.preview=before.preview
   if(before&&n.preview&&n.preview!==before.preview)changed.set(n.id,before.preview||'')
  }
  return changed
@@ -580,6 +581,12 @@ async function pollPreviews(){
  try{
   const result=await window.orca.plugin.request('previews',{}, {timeoutMs:2000})
   if(busy||current!==data||!result)return
+  if(result['@reset']?.length){
+   for(const id of result['@reset'])if(running.has(id))running.get(id).preview=''
+   draw()
+   void sync()
+   return
+  }
   if(Object.hasOwn(result,'@focus')&&result['@focus']!==current.focus){
    current.focus=result['@focus']
    for(const b of tree.querySelectorAll('.pick'))b.parentElement.classList.toggle('selected',b.dataset.id===current.focus)

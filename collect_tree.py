@@ -274,7 +274,7 @@ def tree():
             v['effort']=v.get('effort') or linked.get('effort')
             v['progress']=linked.get('progress')
             v['tasks']=linked.get('tasks',[])
-            if not v.get('preview'):v['preview']=linked.get('preview')
+            # A provider draft may still belong to the previous Orca turn.
             if not v.get('context'):v['context']=linked.get('context')
             if v.get('turnCount')==1:
                 for field in ('steps','decodeTokens','decodeMs'):v[field]=linked.get(field)
@@ -489,7 +489,14 @@ def serve():
             db=Path(os.environ.get('ORCA_USER_DATA_PATH') or dsh.orca_base())/'agent-session-domain.db'
             with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.08)) as d:
                 d.execute("begin")
-                return live_previews(d,current,streams)
+                changed=[]
+                for key,turn in current.items():
+                    row=d.execute('''select item_id from journal_items where session_id=?
+                        and kind='turn' and hidden=0 order by epoch desc,ordinal desc limit 1''',(key[5:],)).fetchone()
+                    if row and row[0]!=turn:changed.append(key)
+                values=live_previews(d,{k:v for k,v in current.items() if k not in changed},streams)
+                if changed:values['@reset']=changed
+                return values
         except (sqlite3.Error,ValueError,TypeError,AttributeError,KeyError):
             return {}
 
@@ -506,7 +513,8 @@ def serve():
             targets={n['id']:n.pop('_turn') for n in data['nodes'] if '_turn' in n}
             fresh=latest(targets)
             for node in data['nodes']:
-                if node['id'] in fresh:node['preview']=fresh[node['id']]
+                if node['id'] in fresh.get('@reset',[]):node['preview']=''
+                elif node['id'] in fresh:node['preview']=fresh[node['id']]
             navigation.annotate(data['nodes'])
             available={n['id']:n for n in data['nodes'] if n.get('canOpen') or n['source']=='Orca'}
             if len(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode())>930000:
