@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Tree</title>
+<link rel="stylesheet" href="panel.css">
+<body>
+<header><div class="search"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="5.6"/><path d="M12 12l5 5"/></svg><input id="query" type="search" placeholder="Search projects, sessions or agents" aria-label="Search projects, sessions or agents"></div><label class="languages"><span id="code"></span><select id="language"></select></label><button id="fold" title="Collapse all" aria-label="Collapse all">⇈</button><button id="reload" title="Refresh" aria-label="Refresh">↻</button></header>
+<nav></nav><div id="notice" role="status"></div>
+<main id="tree">Connecting</main>
+<aside><button id="toggle" aria-controls="info" aria-expanded="false">Execution details</button><div id="info" hidden></div></aside>
+<section id="current" aria-label="Current Orca session"></section><footer><span id="sync">Connecting</span><section id="credits" hidden></section></footer>
+<dialog id="live" aria-labelledby="liveTitle"><div class="liveTop"><b class="title" id="liveTitle"></b><button id="dismiss" aria-label="Close">×</button></div><div id="liveBody"></div></dialog>
+<script type="module" src="panel.js"></script></body></html>

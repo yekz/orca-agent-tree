@@ -1,0 +1,369 @@
+import { languages } from './languages.js'
+const hostLang=String(window.orca?.locale||navigator.language).toLowerCase().split(/[-_]/)[0]
+let preference=''
+try{preference=localStorage.getItem('language')||''}catch{}
+function choose(lang){return Object.hasOwn(languages,lang)?lang:'en'}
+let locale=choose(preference||hostLang),L=languages[locale]
+function effortLabel(level){
+ if(locale!=='zh')return level
+ return ({none:'无',off:'关闭',minimal:'最低',low:'低',medium:'中',high:'高',xhigh:'极高',extrahigh:'极高',veryhigh:'很高',max:'最高',ultra:'超高',auto:'自动',adaptive:'自适应',enabled:'开启',disabled:'关闭',on:'开启',default:'默认'})[level.replace(/[_-]/g,'')]||level
+}
+const $=s=>document.querySelector(s), tree=$('#tree'), info=$('#info')
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const clock=t=>new Date(t).toTimeString().slice(0,8)
+const stamp=t=>new Date(t).toLocaleString(locale,{hour12:false})
+const labels=()=>({completed:L.done,running:L.running,failed:L.failed,interrupted:L.interrupted,unknown:L.unknown,idle:L.idle})
+const state=s=>labels()[s]||s
+let data,mode=1,selected,openMap={},busy=false,lastSelected,collapsed=false
+try{openMap=JSON.parse(localStorage.getItem('expanded')||'{}');selected=localStorage.getItem('picked')}catch{}
+let stored=openMap;openMap={}
+function save(){if(stored)return;try{localStorage.setItem('expanded',JSON.stringify(openMap));localStorage.setItem('picked',selected||'')}catch{}}
+const initial={}
+const expandedTeams=new Set()
+const apps={'Orca':'orca','OpenCode':'opencode','DSH':'dsh','Codex Desktop':'codex'}
+function appHeading(h){
+ const name=apps[h]
+ return (name?'<img class="appIcon" src="icons/app-'+name+'.png" alt="">':'')+esc(h)
+}
+function visibleKids(n){
+ return n.kids.filter(k=>expandedTeams.has(n.id)||k.live||k.issue||k.status!=='completed')
+}
+function indicator(status){
+ const label=esc(state(status))
+ return '<i role="img" aria-label="'+label+'" title="'+label+'" class="dot '+esc(status)+'"></i>'
+}
+function contextRing(n){
+ if(n.context){
+  const {used,window:cap}=n.context,pc=Math.min(100,Math.round(100*used/cap))
+  const desc=`${L.context} `+pc+'% · '+used.toLocaleString()+' / '+cap.toLocaleString()+' tokens'
+  return '<span class="ctx '+(pc>=90?'danger':pc>=70?'caution':'')+'" title="'+desc+'" aria-label="'+desc+'"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="8" opacity=".25"/><circle cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="'+pc+' 100"/></svg>'+pc+'%</span>'
+ }
+ return ''
+}
+function modelBadge(n){
+ const full=n.model||'',id=full.split('/').pop().trim().toLowerCase()
+ const brands={openai:/^(gpt|o[134]|codex)/,deepseek:/^deepseek/,tencent:/^(hy[0-9]|hunyuan|tencent)/,sensenova:/^(sn-|sensenova)/,claude:/^(claude|anthropic)/,gemini:/^gemini/,qwen:/^qwen/,kimi:/^kimi/,xai:/^grok/,minimax:/^minimax/,zai:/^glm/,bytedance:/^doubao/,stepfun:/^stepfun/}
+ const brand=Object.keys(brands).find(k=>brands[k].test(id))
+ const label=id.replace(/^(deepseek|gpt|tencent|hunyuan|claude|gemini|qwen|kimi|grok|glm|doubao|stepfun|sn-sensenova)-/,'').replace(/^v(?=[0-9])/,'').replace(/flash/g,'f').replace(/[- ]/g,'').replace(/astra$/,'a')||'—'
+ const icon=brand?'<img alt="" src="icons/'+brand+'.svg" class="'+brand+'">':''
+ const provider=n.source==='DSH'&&full.includes(' / ')?full.split(' / ')[0]:''
+ const channel=({'dsh-opencode-go':'OC Go','dsh-opencode-free':'OC Free','workbuddy':'WorkBuddy','workbuddy-global':'WB Global','trae':'Trae','qoder':'Qoder'})[provider]||provider
+ const prefix=channel?'<span class="channel">'+esc(channel)+'</span>':''
+ const level=String(n.effort??'').trim().toLowerCase()
+ const effort=/^(default|none|off|minimal|low|medium|high|xhigh|extra[_-]?high|max|auto|adaptive|enabled|disabled|ultra|very[_-]?high|on)$/.test(level)?`<span class="effort" title="${L.effort} · `+level+'">'+effortLabel(level)+'</span>':''
+ return '<small class="model" title="'+esc(full||L.unknownModel)+'">'+prefix+icon+'<span>'+esc(label)+'</span>'+effort+'</small>'+contextRing(n)
+}
+function draw(){
+ if(!data)return
+ const q=$('#query').value.trim().toLowerCase(),all=data.nodes,map=new Map(all.map(n=>[n.id,n]))
+ for(const n of all)n.kids=[]
+ for(const n of all)map.get(n.parent)?.kids.push(n)
+ const roots=all.filter(n=>!map.has(n.parent))
+ function index(n){
+  n.kids.forEach(index)
+  n.live=n.status==='running'||n.kids.some(c=>c.live)
+  n.issue=['failed','interrupted','unknown','idle'].includes(n.status)||n.kids.some(c=>c.issue)
+  n.past=n.failed||n.kids.some(c=>c.past)
+  n.hit=[n.title,n.harness,n.project,n.model,n.source].join(' ').toLowerCase().includes(q)||n.kids.some(c=>c.hit)
+  n.kids.sort(order)
+ }
+ const order=(a,b)=>b.start-a.start||a.id.localeCompare(b.id)
+ roots.forEach(index);roots.sort(order)
+ const filters=[()=>true,n=>n.live,n=>n.issue||n.past]
+ const found=roots.filter(n=>n.hit),visible=found.filter(filters[mode])
+ $('nav').innerHTML=[L.sessions,L.running,L.issues].map((x,i)=>'<button data-filter="'+i+'" aria-pressed="'+(mode===i)+'">'+x+' '+found.filter(filters[i]).length+'</button>').join('')
+ function group(key,cls,title,body,def){
+  const opened=openMap[key]??(mode||q?def:(initial[key]??=def))
+  return '<details class="'+cls+'" data-key="'+esc(key)+'" '+(opened?'open':'')+'><summary>'+title+'</summary>'+body+'</details>'
+ }
+ function row(n){
+  const shown=visibleKids(n)
+  const status=n.live?'running':n.issue&&n.status==='completed'?'unknown':n.status
+  const note=status==='completed'?(n.past?L.failed:n.total>1?n.total+` ${L.turns}`:L.done):state(status)
+  const agent=modelBadge(n)
+  const name=esc(n.title)
+  const marker='<span class="marker">'+indicator(status)+'</span>'
+  let out='<div class="row '+(n.parent?'agent ':'')+(n.id===selected?'selected':'')+'">'+marker+'<button class="pick" data-id="'+esc(n.id)+'" title="'+name+' · '+esc(note)+' · '+esc(n.model||L.unknownModel)+'"><span class="title">'+name+'</span>'+agent+'</button></div>'
+  out+=progressRow(n)
+  if(shown.length)out+='<div class="stack agents">'+shown.map(row).join('')+'</div>'
+  if(n.status==='running'&&n.preview)out+='<div class="preview">'+esc(n.preview)+'</div>'
+  return out
+ }
+ const buckets=new Map()
+ for(const n of visible){
+  if(!buckets.has(n.harness))buckets.set(n.harness,new Map())
+  const b=buckets.get(n.harness)
+  if(!b.has(n.wid))b.set(n.wid,[])
+  b.get(n.wid).push(n)
+ }
+ renderCurrent(map.get(data.focus))
+ if(live.open)paintLive()
+ renderCredits(data.credits)
+ const prev=tree.scrollTop
+ const top=tree.getBoundingClientRect().top
+ const anchor=prev>0&&Array.from(tree.querySelectorAll('.pick')).find(el=>el.getBoundingClientRect().bottom>top)
+ const offset=anchor&&anchor.getBoundingClientRect().top
+ const ranks=['Orca','DSH','OpenCode','Codex Desktop']
+ let html=''
+ for(const [h,projects] of [...buckets].sort(([a],[b])=>ranks.indexOf(a)-ranks.indexOf(b))){
+  let content='',live=false
+  for(const [id,ns] of [...projects].sort(([a,x],[b,y])=>x[0].project.localeCompare(y[0].project,locale)||a.localeCompare(b))){
+   const running=ns.filter(x=>x.live).length
+   live||=!!running
+   content+=group(h+id,'project','<span class="title">'+esc(ns[0].project)+'</span>','<div class="stack">'+ns.map(row).join('')+'</div>',!!running||!!q||!!mode)
+  }
+  html+=group(h,'harness',appHeading(h),content,live||!!q||!!mode||h==='Orca'||h==='DSH')
+ }
+ tree.innerHTML=html||'<p class="hint">'+(mode===1&&!q?L.empty:L.noMatch)+'</p>'
+ tree.scrollTop=prev
+ if(anchor){
+  const same=Array.from(tree.querySelectorAll('.pick')).find(el=>el.dataset.id===anchor.dataset.id)
+  if(same&&same.getClientRects().length)tree.scrollTop+=same.getBoundingClientRect().top-offset
+ }
+ for(const d of tree.querySelectorAll('details')){
+  const before=d.open
+  d.ontoggle=()=>{if(d.isConnected&&(openMap[d.dataset.key]??before)!==d.open){openMap[d.dataset.key]=d.open;save()}}
+ }
+ let picked=map.get(selected),root=picked
+ while(root?.parent)root=map.get(root.parent)
+ if(!visible.includes(root))picked=visible[0]
+ if(picked&&selected!==picked.id){
+  selected=picked.id
+  for(const b of tree.querySelectorAll('.pick'))b.parentElement.classList.toggle('selected',b.dataset.id===selected)
+ }
+ show(picked)
+}
+function show(n){
+ if(!n){info.innerHTML='';return}
+ const savedSections=[...info.querySelectorAll('.tasks')].map(d=>d.open);const pos=lastSelected===n.id?info.scrollTop:0,expanded=lastSelected===n.id&&info.querySelector('.history')?.open
+ lastSelected=n.id
+ const times=n.logs.map(l=>l.time),end=Math.max(...times),width=Math.max(60000,end-Math.min(...times)),bins=Array(36).fill(0)
+ for(const t of times)bins[Math.max(0,35-Math.floor(36*(end-t)/width))]++
+ const graph=times.length?'<div class="bars">'+bins.map(x=>'<i style="height:'+Math.max(1,x*29/Math.max(...bins))+'px;opacity:'+(x?1:.18)+'"></i>').join('')+`</div><div class="line hint">${L.activity} · `+times.length+` ${L.calls}<small>`+clock(end)+'</small></div>':''
+ const history=n.rounds.map((r,i)=>'<div class="turn"><div class="line">'+(n.total>1?'#'+(n.total-i)+` ${L.turns}`:L.history)+'<small>'+esc(state(r.status))+' · '+esc(r.count)+` ${L.calls}</small></div><time>`+stamp(r.start)+'</time><div class="hint">'+esc(r.model)+'</div><p>'+esc(r.detail)+'</p></div>').join('')
+ const logs=n.logs.map(l=>'<div class="line"><time>'+clock(l.time)+'</time>'+esc(l.name)+'<small>'+esc(l.state==='completed'?L.done:state(l.state))+'</small></div>').join('')
+ const extra=progressRow(n,true)+taskList(n.tasks,L.assignments)
+ info.innerHTML='<div class="line"><b class="title" title="'+esc(n.title)+'">'+esc(n.title)+'</b><small>'+esc(state(n.status))+'</small></div><div class="hint">'+esc(n.model||n.source)+' · '+esc(n.count)+` ${L.calls} · `+stamp(n.last)+'</div>'+(n.status==='running'&&data.time-n.last>120000?`<p>${L.idle} &gt; 2 ${L.minutes}</p>`:'')+graph+extra+'<details class=history '+(expanded?'open':'')+'><summary>'+L.history+(n.total>1?'（'+esc(n.total)+` ${L.turns}）`:'')+'</summary>'+history+'</details>'+logs
+ if(info.dataset.id===n.id)info.querySelectorAll('.tasks').forEach((x,i)=>x.open=!!savedSections[i]);info.dataset.id=n.id;info.scrollTop=pos
+}
+tree.onclick=e=>{
+ const btn=e.target.closest('button')
+ if(!btn?.dataset.id)return
+ {selected=btn.dataset.id;info.hidden=false;$('#toggle').ariaExpanded='true';$('#toggle').textContent=L.details}
+ save();draw()
+}
+$('#toggle').onclick=e=>{info.hidden=!info.hidden;e.target.ariaExpanded=String(!info.hidden);e.target.textContent=L.details}
+$('#fold').onclick=e=>{
+ collapsed=!collapsed
+ openMap={}
+ if(collapsed)for(const n of data?.nodes||[])openMap[n.harness]=false
+ e.target.textContent=collapsed?'⇊':'⇈';e.target.title=collapsed?L.expand:L.collapse;save();draw()
+}
+$('nav').onclick=e=>{if(e.target.dataset.filter){mode=+e.target.dataset.filter;filterChanged()}}
+function filterChanged(){
+ if(mode||$('#query').value.trim()){
+   stored??=openMap
+   openMap={}
+ }else if(stored){openMap=stored;stored=null}
+ tree.scrollTop=0;draw()
+}
+$('#query').oninput=filterChanged
+async function sync(){
+ if(busy)return
+ busy=true
+ try{
+  const result=await window.orca.plugin.request('snapshot',{}, {timeoutMs:26000})
+  if(result.error)throw Error(result.error==='python'?L.python:L.readError)
+  const localize=value=>value.replace(/@(activity|history|readError|assignments)\b/g,(_,key)=>L[key])
+  for(const n of result.nodes){
+   if(n.project==='@workspace')n.project=L.workspace
+   if(n.title==='@untitled')n.title=L.untitled
+   if(n.title==='@agent')n.title=L.agent
+   for(const t of n.progress?.trees||[])if(t.title==='@tree')t.title=L.tree
+   for(const l of n.logs)if(l.name==='OpenCode · @assignments')l.name=localize(l.name)
+   for(const r of n.rounds)if(/^(@agent · |Codex · @readError)/.test(r.detail))r.detail=r.detail.replace('@agent',L.agent).replace('@readError',L.readError)
+  }
+  result.warnings=result.warnings.map(localize)
+  data=result;draw()
+  $('#notice').textContent=result.warnings.join(' · ')
+  $('#sync').textContent=`${L.synced} `+clock(data.time)
+ }catch(e){$('#notice').textContent=`${L.retry} · `+e.message;$('#sync').textContent=L.offline}
+ finally{busy=false}
+}
+$('#reload').onclick=sync
+
+function taskList(tasks,title){
+ if(!tasks?.length)return ''
+ const states={done:L.done,completed:L.done,blocked:L.blocked,in_progress:L.running,pending:L.pending,cancelled:L.cancelled,active:L.running}
+ return '<details class="tasks"><summary>'+title+'（'+tasks.length+'）</summary>'+tasks.map(t=>'<div class="line"><span>'+esc(t.title)+(t.owner?' / '+esc(t.owner):'')+'</span><small>'+esc(states[t.state]||state(t.state))+'</small></div>').join('')+'</details>'
+}
+const dock=$('#current'),credits=$('#credits')
+function replaceSection(el,html,id){
+ const same=el.dataset.id===id,old=el.scrollTop, opened=[...el.querySelectorAll('details[open]')].map(d=>d.dataset.key)
+ if(el.dataset.html===html&&same)return
+ el.innerHTML=html;el.dataset.html=html;el.dataset.id=id
+ if(same){
+  for(const d of el.querySelectorAll('details'))d.open=opened.includes(d.dataset.key)
+  el.scrollTop=old
+ }
+}
+function renderCurrent(n){
+ const head=`<div class="line dockHead"><b>${L.current}</b>`
+ if(!n){replaceSection(dock,head+`<small>${L.noChat}</small></div>`,'none');return}
+ const item=k=>'<button class="line pinned" data-pick="'+esc(k.id)+'" title="'+esc(k.title)+' · '+esc(k.count)+` ${L.calls} · `+esc(state(k.status))+'">'+indicator(k.status)+'<span class="title">'+esc(k.title)+'</span>'+modelBadge(k)+'</button>'
+ let html=head+'<small>'+esc(n.project)+'</small></div>'+item(n)+progressRow(n)
+ html+='<div class="dockAgents">'+visibleKids(n).map(item).join('')+'</div>'
+ if(!n.kids.length)html+=`<div class="hint">${L.noAgents}`+(n.logs.length?`　${L.activity} `+esc(n.logs[0].name)+' '+clock(n.logs[0].time):'')+'</div>'
+ replaceSection(dock,html,n.id)
+}
+dock.onclick=e=>{
+ const id=e.target.closest('[data-pick]')?.dataset.pick
+ if(!id)return
+ selected=id;mode=0;$('#query').value='';info.hidden=false;$('#toggle').textContent=L.details;$('#toggle').ariaExpanded='true'
+ filterChanged();save()
+}
+function renderCredits(c){
+ credits.hidden=!c||(!c.groups.length&&!c.windows.length&&c.total==null)
+ if(credits.hidden){replaceSection(credits,'','missing');return}
+ const num=x=>Number.isFinite(x)?x.toLocaleString(locale,{maximumFractionDigits:2}):'—'
+ const sum=g=>g.accounts.some(a=>Number.isFinite(a.balance))?num(g.accounts.reduce((r,a)=>r+(a.balance||0),0)):'—'
+ const age=Math.max(0,Math.floor((data.time-c.at)/60000))
+ const soon=x=>x>0?`<span class="soon">${L.expiring} `+num(x)+'</span>':''
+ let html=`<details data-key="quota"><summary title="DSH ${L.credits}">DSH `+num(c.total)+soon(c.soon)+`</summary><div class="quotaBody"><div class="hint">${L.balance} `+stamp(c.at)+(age>=10?'　⏱ '+age+` ${L.minutes}`:'')+'</div>'
+ for(const g of c.groups){
+  const limited=g.accounts.filter(x=>x.limited).length
+  const exp=g.accounts.reduce((s,x)=>s+(x.soon||0),0)
+  html+='<details data-key="'+esc(g.name)+'"><summary>'+esc(g.name)+soon(exp)+'<small>'+(limited?limited+` ${L.limited}　`:'')+sum(g)+'</small></summary>'
+  html+=g.accounts.map((a,i)=>`<div class="line">${L.account} `+(i+1)+(a.current?` · ${L.selected}`:'')+soon(a.soon)+'<small>'+(a.limited?`${L.limited}　`:'')+num(a.balance)+'</small></div>').join('')+'</details>'
+ }
+ if(c.windows.length)html+=`<b>OpenCode Go · ${L.usage}</b>`+c.windows.map(w=>'<div class="line">'+esc(w.label)+'　'+num(w.percent)+'%<small>'+esc(w.resetText)+'</small></div>').join('')
+ replaceSection(credits,html+'</div></details>','quota')
+}
+function closeQuota(){credits.querySelector('details')?.removeAttribute('open')}
+document.addEventListener('pointerdown',e=>{if(!credits.contains(e.target))closeQuota()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQuota()})
+const live=$('#live'),liveBody=$('#liveBody')
+let liveId,section,treeId,fullGoal=false,fullTeam=false
+const marks={
+ goal:'<circle cx="10" cy="14" r="8"/><circle cx="10" cy="14" r="4"/><path d="M10 14L20 4M16 8V4l4-3v4h3l-3 3Z"/>',
+ team:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2M16 3a4 4 0 0 1 0 8m2 3q4 1 4 7"/>',
+ plan:'<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10M8 10l4 4L22 3"/>',
+ shared:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+}
+const glyph=k=>'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+marks[k]+'</svg>'
+const taskNames=()=>({completed:L.done,running:L.running,blocked:L.blocked,pending:L.pending})
+function metrics(n,which){
+ const p=n.progress||{},g=p.goal,trees=p.trees||[],tr=trees.find(x=>x.id===which)||trees[0]
+ const leaves=(tr?.rows||[]).filter(t=>!t.group)
+ const done=leaves.filter(t=>t.state==='completed').length
+ const members=n.kids||[],working=members.filter(m=>m.status==='running')
+ return {g,trees,tr,leaves,done,members,working}
+}
+function segments(rows){
+ if(!rows.length)return ''
+ return '<span class="segments '+(rows.length>14?'continuous':'')+'">'+rows.map(t=>{
+  const width=t.state==='pending'?0:Math.min(1,Math.max(0,t.progress||1))*100
+  return '<span class="track" title="'+esc(t.title+' · '+taskNames()[t.state])+'"><i class="color-'+t.state+'" style="width:'+width+'%"></i></span>'
+ }).join('')+'</span>'
+}
+function progressRow(n,detail=false){
+ const {g,leaves,done,members,working}=metrics(n)
+ const btn=(key,label,value,cls)=>'<button class="metric '+cls+'" data-live="'+esc(n.id)+'" data-section="'+key+'" '+(key==='team'?'aria-expanded="'+expandedTeams.has(n.id)+'" ':'')+'title="'+label+' '+esc(value)+'" aria-label="'+label+' '+esc(value)+'">'+glyph(key)+esc(value)+'</button>'
+ let html=''
+ if(g&&!['complete','paused'].includes(g.state))html+=btn('goal',L.goal,g.limit?Number(g.rounds)+'/'+Number(g.limit):L.goal,g.state==='blocked'?'bad':'good')
+ if(members.length)html+=btn('team',detail?L.team:expandedTeams.has(n.id)?`${L.hide} · ${L.running}`:`${L.show} · ${L.running}`,working.length+'/'+members.length,working.length?'busy':'')
+ if(leaves.length)html+=btn('plan',L.progress,done+'/'+leaves.length,done?'good':'')
+ if(!html&&(g||n.tasks?.length))html+=g?btn('goal',L.goal,g.state==='complete'?L.done:L.paused,''):btn('shared',L.shared,n.tasks.length,'')
+ if(!html)return ''
+ return '<div class="progressRow"><div class="line">'+html+'</div>'+(leaves.length?'<button class="progressBar" data-live="'+esc(n.id)+`" data-section="plan" aria-label="${L.tree}">`+segments(leaves)+'</button>':'')+'</div>'
+}
+function paintLive(){
+ const n=data.nodes.find(x=>x.id===liveId)
+ if(!n){live.close();return}
+ const {g,tr,trees,leaves,done,members,working}=metrics(n,treeId)
+ const tabs=[['goal',L.goal,g],['team',L.team,members.length],['plan',L.tree,tr],['shared',L.shared,n.tasks?.length]].filter(t=>t[2])
+ if(!tabs.length){live.close();return}
+ if(!tabs.some(t=>t[0]===section))section=tabs[0][0]
+ $('#liveTitle').textContent=n.title
+ let html='<div class="liveTabs">'+tabs.map(([id,label])=>'<button data-tab="'+id+'" aria-pressed="'+(section===id)+'">'+label+'</button>').join('')+'</div>'
+ if(section==='goal'){
+  const phase={active:L.running,blocked:L.blocked,complete:L.done,paused:L.paused}[g.state]||g.state
+  html+='<h3>'+glyph('goal')+esc(phase)+` · ${L.goal}<small>`+(g.limit?'#'+esc(g.rounds)+'/'+esc(g.limit)+` ${L.turns}`:'')+'</small></h3><button class="objective '+(fullGoal?'':'clamp')+'" data-more="goal">'+esc(g.title)+'</button>'
+  if(g.reason)html+='<p class="bad">'+esc(g.reason)+'</p>'
+ }
+ if(section==='team'){
+  const shown=fullTeam?members:working.length?working:members.slice(0,4)
+  html+='<h3>'+glyph('team')+`${L.team}<small>`+working.length+'/'+members.length+` ${L.running}</small></h3>`
+  for(const m of shown){
+   const mins=Math.floor(Math.max(0,(m.status==='running'?data.time:m.last)-m.start)/60000)
+   html+='<div class="member"><div class="line">'+indicator(m.status)+'<span class="title" title="'+esc(m.title)+'">'+esc(m.title)+'</span>'+modelBadge(m)+'</div><div class="hint">'+esc(state(m.status))+'　'+(mins?mins+` ${L.minutes}`:`&lt;1 ${L.minutes}`)+'　'+esc(m.count)+` ${L.calls}`+(m.progress?.tokens?'　'+Intl.NumberFormat('en',{notation:'compact'}).format(m.progress.tokens)+' tokens':'')+'</div></div>'
+  }
+  if(fullTeam||shown.length<members.length)html+='<button class="more" data-more="team">'+(fullTeam?L.hide:`${L.show} · `+members.length+'')+'</button>'
+ }
+ if(section==='plan'){
+  if(trees.length>1)html+=`<select aria-label="${L.tree}">`+trees.map((t,i)=>'<option value="'+i+'" '+(t===tr?'selected':'')+'>'+esc(t.title)+'</option>').join('')+'</select>'
+  html+='<h3>'+glyph('plan')+esc(trees.length>1?L.progress:tr.title)+'<small>'+done+'/'+leaves.length+` ${L.done}</small></h3>`+segments(leaves)
+  for(const t of tr.rows){
+   const ratio=t.progress>0&&t.progress<1?Math.round(t.progress*100)+'% ':''
+   html+='<div class="task '+(t.group?'groupTask':'')+'" style="padding-inline-start:'+Math.min(t.level,6)*12+'px">'+(t.group?'':'<i class="color-'+t.state+'"></i>')+'<span>'+esc(t.title)+'</span>'+(t.group?'':'<small>'+ratio+taskNames()[t.state]+'</small>')+'</div>'
+   if(t.note)html+='<div class="taskNote">'+esc(t.note)+'</div>'
+  }
+ }
+ if(section==='shared')html+=`<h3>${L.shared}</h3>`+n.tasks.map(t=>'<div class="task"><span>'+esc(t.title)+'<div class="hint">'+esc(t.owner)+'</div></span><small>'+esc(({completed:L.done,in_progress:L.running,pending:L.pending,blocked:L.blocked})[t.state]||t.state)+'</small></div>').join('')
+ if(liveBody.dataset.html!==html){
+  const y=liveBody.scrollTop
+  liveBody.innerHTML=html;liveBody.dataset.html=html;liveBody.scrollTop=y
+ }
+}
+document.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-live]')
+ if(!btn)return
+ e.stopPropagation()
+ if(btn.dataset.section==='team'&&!btn.closest('#info')){
+  const k=btn.dataset.live
+  if(expandedTeams.has(k))expandedTeams.delete(k);else expandedTeams.add(k)
+  draw();return
+ }
+ liveId=btn.dataset.live;section=btn.dataset.section;treeId=null;fullGoal=fullTeam=false
+ paintLive();live.showModal();liveBody.scrollTop=0
+},true)
+$('#dismiss').onclick=()=>live.close()
+live.onclick=e=>{
+ if(e.target===live){live.close();return}
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.dataset.tab){section=b.dataset.tab;liveBody.scrollTop=0}
+ if(b.dataset.more==='team')fullTeam=!fullTeam
+ if(b.dataset.more==='goal')fullGoal=!fullGoal
+ paintLive()
+}
+liveBody.onchange=e=>{
+ if(e.target.tagName!=='SELECT')return
+ treeId=data.nodes.find(n=>n.id===liveId).progress.trees[+e.target.value].id
+ paintLive();liveBody.scrollTop=0
+}
+const picker=$('#language')
+picker.add(new Option('Orca',''))
+for(const [code,strings] of Object.entries(languages))picker.add(new Option(strings.language,code))
+picker.value=preference
+function translate(){
+ document.documentElement.lang=locale
+ document.documentElement.dir=['ar','ur'].includes(locale)?'rtl':'ltr'
+ for(const [id,label] of Object.entries({query:L.search,fold:collapsed?L.expand:L.collapse,reload:L.refresh,current:L.current,dismiss:L.close,language:L.locale})){
+  const el=$('#'+id)
+  el.setAttribute('aria-label',label)
+  el.title=label
+ }
+ $('#query').placeholder=L.search
+ $('#toggle').textContent=L.details
+ $('#sync').textContent=L.connecting
+ if(!data)tree.textContent=L.connecting
+ $('#code').textContent=locale.toUpperCase()
+}
+picker.onchange=()=>{
+ try{localStorage.setItem('language',picker.value)}catch{}
+ locale=choose(picker.value||hostLang)
+ L=languages[locale]
+ translate();draw();sync()
+}
+translate();sync();setInterval(sync,4000)

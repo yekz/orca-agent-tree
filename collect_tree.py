@@ -1,0 +1,205 @@
+import sqlite3,json,re,time,threading,os
+from contextlib import closing
+from pathlib import Path
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import dsh
+codex_home=Path(os.getenv("CODEX_HOME") or Path.home()/".codex").resolve()
+# Static registration only. Adapters must never be loaded from the monitored workspace.
+ADAPTERS = ("open_watch", "codex_watch")
+def now(): return int(time.time()*1000)
+def clean(s):
+    s=re.sub(r'(?i)(?:bearer\s+|(?:token|password|secret|api[_-]?key|密码|密钥)\s*[:=：]\s*|sk-)\S+','[…]',str(s or ''))
+    return re.sub(r'[A-Za-z0-9_/-]{55,}','…',s)[:500]
+def status(s):
+    return {'working':'running','completed':'completed','running':'running','failed':'failed','interrupted':'interrupted','cancelled':'interrupted','error':'failed'}.get(s,'unknown')
+
+def orca():
+    db=Path(os.environ.get('ORCA_USER_DATA_PATH') or dsh.orca_base())/'agent-session-domain.db'
+    with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.6)) as d:
+        d.execute('begin')
+        sessions={k:json.loads(v) for k,v in d.execute('select session_id,record_json from agent_session_records')}
+        turns={}; commands=[]; native={}; threads={}
+        for sid,key,data in d.execute("""select session_id,item_id,payload_json from journal_items where kind='turn' and hidden=0 order by rowid desc limit 120"""):
+            b=json.loads(data)['body']
+            ss=sessions.get(sid,{})
+            project=ss.get('location',{}).get('workspaceId','').replace('\\','/').split('/')[-1]
+            project='@workspace' if project==Path.home().name else project
+            links=ss.get('providerHandleChain') or []
+            handles={x.get('handle',{}).get('threadId') for x in links}
+            fallback=next(iter(handles)) if len(handles)==1 else None
+            start=b.get('startedAt') or b.get('requestedAt') or 0
+            turns[key]=dict(effort=(ss.get('options') or {}).get('effort'),context=((b.get('contextUsage') or {}).get('used') or {}),fallback=fallback,sid=sid,project=project,workspace=ss.get('location',{}).get('workspaceId') or project,id=key,parent=None,title=project or 'Orca',source='Orca',model=ss.get('provider',''),status=status(b.get('state')),start=start,last=b.get('completedAt') or start,detail='',logs=[],count=0,uid=b.get('userItemId'),tid=b.get('turnId'))
+        by_user={v['uid']:v for v in turns.values() if v['uid']}
+        for key,parent,tid,kind,role,data in d.execute("""select item_id,turn_item_id,codex_thread_id,kind,message_role,payload_json from journal_items where hidden=0 and (kind='tool-call' or message_role in ('user','assistant') or codex_thread_id is not null or item_id like 'orca:subagent%') order by rowid desc limit 12000"""):
+            v=turns.get(parent)
+            if key in by_user:
+                u=by_user[key]
+                desc=' '.join(x.get('text','') for x in json.loads(data)['body'].get('blocks',[]) if x.get('type')=='text')
+                u['detail']=clean(desc)
+                if desc:u['title']+=' · '+clean(' '.join(desc.split()))[:42]
+            if not v:continue
+            if tid and not key.startswith('orca:subagent'):v['thread']=tid
+            if tid and not key.startswith('orca:subagent'):threads.setdefault('codex:'+tid,{})[parent]=v
+            a=json.loads(data);b=a['body'];t=a.get('observedAt') or v['start']
+            v['last']=max(t,v['last'])
+            if role=='assistant' and not v.get('preview') and v['status']=='running':
+                v['preview']=' '.join(x.get('text','') for x in b.get('blocks',[]) if x.get('type')=='text').strip()
+                if v['preview']=='Viewed image':v['preview']=''
+            if kind=='tool-call':
+                name=b.get('name','Tool')
+                cmd=(b.get('input') or {}).get('command','') if isinstance(b.get('input'),dict) else ''
+                if re.search(r'(?i)\bopencode(?:\.exe)?\s+run\s+(?!--help)',cmd or ''):
+                    commands.append((t,cmd,parent))
+                    name='OpenCode · @assignments'
+                v['count']+=1
+                if len(v['logs'])<40:v['logs'].append(dict(time=t,name=name,state=b.get('state','unknown')))
+            elif key.startswith('orca:subagent'):
+                for x in b.get('blocks',[]):
+                    if x.get('type')=='subagent':native['codex:'+x['id']]=(parent,x)
+    return turns,commands,native,threads
+
+def match(v,calls):
+    candidates=[]
+    for t,cmd,parent in calls:
+        if abs(v['start']-t)>15000:continue
+        sid=re.search(r"""(?:-s|--session)[ =]+["']?(ses_\w+)""",cmd)
+        if sid and sid[1]!=v['sid']:continue
+        if not sid and ('--title' in cmd and v['session_title'] not in cmd):continue
+        if not sid and not (v['session_title'] and v['session_title'] in cmd or v['detail'][:15] and v['detail'][:15] in cmd):continue
+        candidates.append(parent)
+    return candidates[0] if len(candidates)==1 else None
+
+def tree():
+    warnings=[]
+    try: nodes,calls,native,threads=orca()
+    except Exception as e:
+        nodes,calls,native,threads={},[],{},{}
+        warnings.append('Orca @readError '+type(e).__name__)
+    for mod in ADAPTERS:
+        try:
+            items=__import__(mod).collect()
+            for row in items:
+                v=dict(row)
+                if mod=='open_watch':
+                    v['parent']=match(v,calls) or v['parent']
+                elif mod=='codex_watch' and v['id'] in threads and not v['parent']:continue
+                elif mod=='codex_watch' and v['parent'] in threads:
+                    group=list(threads[v['parent']].values())
+                    eligible=[g for g in group if g['start']<=v['start']]
+                    v['parent']=next((g['id'] for g in group if g['tid'] and g['tid']==v.get('root_turn_id')),max(eligible,key=lambda g:g['start'])['id'] if eligible else None)
+                nodes[v['id']]=v
+        except Exception as e:warnings.append(mod+' @readError '+type(e).__name__)
+    for k,(parent,x) in native.items():
+        v=nodes.setdefault(k,dict(id=k,source='Codex',logs=[],count=0,detail='',last=0))
+        v.update(parent=parent,title=x.get('label') or '@agent',start=x.get('startedAt') or nodes[parent]['start'],effort=x.get('effort') or v.get('effort'),model=x.get('model') or v.get('model',''),status=status(x['state']))
+        v['last']=max(v.get('last') or 0,v['start'],x.get('settledAt') or 0)
+        if x.get('lastMessage'):v['detail']=clean(x['lastMessage'])
+    try:
+        items,errors=dsh.sessions(clean)
+        nodes.update((n['id'],n) for n in items)
+        if errors:warnings.append(f'DSH · @readError ({errors})')
+    except Exception as e:warnings.append('DSH @readError '+type(e).__name__)
+    result=[]
+    for v in nodes.values():
+        if v['parent'] not in nodes:v['parent']=None
+        for k in ('title','detail','model'):v[k]=clean(v.get(k))
+        if v['status']=='running' and now()-(v['last'] or 0)>300000:v['status']='unknown'
+        result.append(v)
+    return sessions_tree(result,warnings)
+
+def excerpt(r):
+    from open_watch import safe
+    text=r.get('preview') or ''
+    if not isinstance(text,str):return ''
+    text=re.sub(r"\*\*| __","",text).replace(chr(96),"")
+    return safe(text,320)
+def sessions_tree(rows,warnings):
+    from collections import defaultdict
+    import hashlib
+    buckets=defaultdict(list)
+    alias={}
+    parents={}
+    def key(r):
+        return r['source']+':'+r.get('sid',r['id'])
+    for r in rows:
+        k=key(r)
+        alias[r['id']]=k
+        buckets[k].append(r)
+        if r['parent']: parents[k]=r['parent']
+    meta={};models={};efforts={}
+    try:
+        db=codex_home/'state_5.sqlite'
+        with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.5)) as d:
+            field="reasoning_effort" if any(c[1]=="reasoning_effort" for c in d.execute("pragma table_info(threads)")) else "null"
+            for tid,name,model,effort in d.execute(f"select id,name,model,{field} from threads"):
+                if effort:efforts[tid]=effort
+                if name:meta[tid]=name
+                if model:models[tid]=model
+    except sqlite3.Error:pass
+    out={}
+    def label(v):
+        return clean(' '.join(str(v or '').split()))[:100]
+    def summary(r):
+        return dict(start=r['start'],last=r['last'],model=r['model'],status=r['status'],count=r['count'],detail=label(r['detail']))
+    goals={}
+    goal_db=codex_home/'goals_1.sqlite'
+    if goal_db.exists():
+        try:
+            with closing(sqlite3.connect(goal_db.as_uri()+'?mode=ro',uri=True,timeout=.4)) as d:
+                for tid,obj,st in d.execute('select thread_id,objective,status from thread_goals'):
+                    goals[tid]=dict(title=clean(obj),state={'completed':'complete'}.get(st,st))
+        except sqlite3.Error:pass
+    for k,items in buckets.items():
+        items.sort(key=lambda r:r['start'])
+        r=items[-1]
+        src=r['source']
+        harness=('Codex Desktop' if r.get('origin')!='orca_desktop' else 'Orca') if src=='Codex' else src
+        project=r.get('project') or '@workspace'
+        if project.startswith('folder:') or project==Path.home().name:project='@workspace'
+
+        title=r['title']
+        if src=='Orca':
+            for x in items:
+                x['model']=models.get(x.get('thread') or x.get('fallback'),'')
+            title=meta.get(r.get('thread')) or next((x['detail'] for x in items if x['detail']),title)
+        tid=r.get('thread') or r.get('fallback') or r['id'].removeprefix('codex:')
+        if tid in goals:r['progress']=dict(goal=goals[tid])
+        if src=='OpenCode':title=r['session_title']
+        logs=sorted((l for x in items for l in x['logs']),key=lambda l:l['time'],reverse=True)
+        ws=str(r.get('workspace') or project).split('::')[-1].replace(chr(92),'/').lower()
+        if project=='@workspace':ws=project
+        ctx=r.get('context') or {}
+        used,window=ctx.get('usedTokens'),ctx.get('windowTokens')
+        ctx=dict(used=used,window=window) if isinstance(used,(int,float)) and used>=0 and isinstance(window,(int,float)) and window>0 else None
+        out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=max(x['last'] for x in items),count=sum(x['count'] for x in items),logs=logs[:24],rounds=[summary(x) for x in reversed(items[-16:])],tasks=r.get('tasks',[]),progress=r.get('progress') or {},total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
+    for n in out.values():
+        seen={n['id']}
+        p=n
+        while p['parent']:
+            if p['parent'] in seen:
+                n['parent']=None
+                break
+            seen.add(p['parent'])
+            p=out[p['parent']]
+    try:focused=dsh.active()
+    except Exception:focused=None
+    try:credits=dsh.quota()
+    except Exception:credits=None
+    return dict(time=now(),focus=focused,credits=credits,warnings=warnings,nodes=sorted(out.values(),key=lambda x:x['last'],reverse=True))
+
+if __name__=='__main__':
+    for line in sys.stdin:
+        try:
+            data=tree()
+            result=json.dumps(data,ensure_ascii=False,separators=(',',':'))
+            if len(result.encode())>930000:
+                for n in data['nodes']:
+                    n['logs']=n['logs'][:5]
+                    n['rounds']=n['rounds'][:3]
+                data['warnings'].append('@activity ×5 · @history ×3')
+                result=json.dumps(data,ensure_ascii=False,separators=(',',':'))
+            print(result,flush=True)
+        except Exception as e:
+            print(json.dumps(dict(error=type(e).__name__)),flush=True)

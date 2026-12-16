@@ -1,0 +1,30 @@
+# Agent Tree · Sesiones / Equipo / Árbol de tareas
+
+[简体中文](README.zh.md) · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [বাংলা](README.bn.md) · [العربية](README.ar.md) · [اردو](README.ur.md)
+
+Consulta sesiones locales de IA, subagentes y tareas por proyecto en la barra lateral de Orca.
+
+**Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
+Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
+
+![Agent Tree](media/cover.png)
+
+## [Agent Tree ↗](https://www.onorca.dev/plugins/yekz/orca-agent-tree)
+
+Añade Python 3.10 o posterior al PATH. Instala Agent Tree desde Complementos, revisa los permisos del proceso y abre el icono del árbol.
+
+```sh
+orca plugin install yekz/orca-agent-tree@v1.0.0
+```
+
+## Detalles de ejecución
+
+Pulsa el contador del equipo para ver los agentes finalizados, la barra para las tareas y la sesión para las llamadas a herramientas. El esfuerzo y el contexto aparecen tras el modelo si están disponibles.
+
+![Sesiones](media/overview.png)
+![Árbol de tareas](media/tasks.png)
+![Detalles de ejecución](media/details.png)
+
+> Lee datos locales cada cuatro segundos sin subirlos. Revisa los fragmentos de conversación antes de compartir pantalla.
+
+[Añadir un motor → PR](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE) · [Icons](NOTICE.md)
