@@ -251,7 +251,8 @@ function issueButton(n){
  return '<button class="readIssue" data-read="'+esc(n.id)+'" title="'+esc(L.markRead)+'" aria-label="'+esc(L.markRead)+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12 5 5 10-10M12 15l2 2 8-9"/></svg></button>'
 }
 function broom(){
- return '<button id="clearEnded" title="'+L.clear+'" aria-label="'+L.clear+'" '+(waiting.size?'':'disabled')+'><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3l-9 9m-3-1 5 5 2-2-5-5-2 2ZM9 11c-1 2-3 4-6 5 2 3 6 5 12 5-1-2-1-4-1-5m-7 3 2-2m2 3 1-2"/></svg></button>'
+ if(!waiting.size)return ''
+ return '<button id="clearEnded" title="'+L.clear+'" aria-label="'+L.clear+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3l-9 9m-3-1 5 5 2-2-5-5-2 2ZM9 11c-1 2-3 4-6 5 2 3 6 5 12 5-1-2-1-4-1-5m-7 3 2-2m2 3 1-2"/></svg></button>'
 }
 function launchButton(n){
  return n.canOpen?'<button class="launch" title="'+L.jump+'" aria-label="'+L.jump+'" data-open="'+esc(n.id)+'"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-8M4 4h8v8"/></svg></button>':''
@@ -371,6 +372,7 @@ function fitPreviews(previous){
  if(!items.length)return
  const bottom=tree.lastElementChild.getBoundingClientRect().bottom-tree.getBoundingClientRect().top+tree.scrollTop
  const line=parseFloat(getComputedStyle(items[0].el).lineHeight)
+ const minimum=Math.ceil(3*line) // Let the tree scroll before clipping a preview below three lines.
  let room=Math.floor(tree.clientHeight-bottom-parseFloat(getComputedStyle(tree).paddingBottom)+items.reduce((a,b)=>a+b.height,0))
  // Share spare space equally, redistributing the unused share of shorter messages.
  const replacing=items.some(({el,height,needed})=>needed+1<(previous?.get(el.dataset.preview)??height))
@@ -378,7 +380,7 @@ function fitPreviews(previous){
  for(const [i,item] of items.entries()){
   const {el,height,needed}=item
   const share=room/(items.length-i)
-  const target=Math.min(needed,Math.max(Math.ceil(line),Math.floor(share/line)*line))
+  const target=Math.min(needed,Math.max(minimum,Math.floor(share/line)*line))
   room-=target
   const from=previous?previous.get(el.dataset.preview)??0:el.style.height?height:0
   if(!previous&&Math.abs(parseFloat(el.style.height)-target)<.5)continue
@@ -420,7 +422,10 @@ function draw(changed){
  roots.forEach(index);roots.sort(order)
  const filters=[()=>true,n=>n.live||n.waiting,n=>n.issue||n.past]
  const found=roots.filter(n=>n.hit),visible=found.filter(filters[mode])
- $('nav').innerHTML=[L.sessions,L.running,L.issues].map((x,i)=>'<button data-filter="'+i+'" aria-pressed="'+(mode===i)+'">'+x+' '+found.filter(filters[i]).length+'</button>'+(i===1?broom():'')).join('')
+ $('nav').innerHTML=[L.sessions,L.running,L.issues].map((x,i)=>{
+  const tab='<button data-filter="'+i+'" aria-pressed="'+(mode===i)+'">'+x+' '+found.filter(filters[i]).length+'</button>'
+  return i===1?'<span class="runningTab">'+tab+broom()+'</span>':tab
+ }).join('')
  function group(key,cls,title,body,def){
   const opened=openMap[key]??(mode||q?def:(initial[key]??=def))
   return '<details class="'+cls+'" data-key="'+esc(key)+'" '+(opened?'open':'')+'><summary>'+title+'</summary>'+body+'</details>'
@@ -433,8 +438,12 @@ function draw(changed){
   const name=(n.terminal?'<span class="termMark">&gt;_ '+esc(n.agent)+'</span> ':'')+esc(n.title)
   const marker='<span class="marker">'+indicator(status)+'</span>'
   let out='<div class="row '+(n.parent?'agent ':'')+(n.id===data.focus?'selected':'')+outcomeClass(n)+'">'+marker+'<button class="pick" data-id="'+esc(n.id)+'" title="'+esc(n.title)+' · '+esc(note)+' · '+esc(n.model||L.unknownModel)+'"><span class="title">'+name+'</span>'+agent+'</button>'+issueButton(n)+launchButton(n)+'</div>'
-  out+=progressRow(n)
-  if(shown.length)out+='<div class="stack agents">'+shown.map(row).join('')+'</div>'
+  const progress=progressRow(n)
+  if(shown.length){
+   out+='<div class="branchStem">'+progress+'</div><div class="stack agents">'
+   for(const child of shown)out+='<div class="twig">'+row(child)+'</div>'
+   out+='</div>'
+  }else out+=progress
   if(n.status==='running'||(n.preview&&waiting.has(n.id)))out+='<div class="preview" data-preview="'+esc(n.id)+'">'+previewHtml(n.preview||'',changed?.get(n.id))+'</div>'
   return out
  }

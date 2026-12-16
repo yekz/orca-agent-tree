@@ -161,7 +161,18 @@ footer{border-top:1px solid var(--line);padding:2px 10px;min-height:30px;positio
 .appHeading>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .appHeading .appIcon{display:block;flex:none;width:20px;height:20px;object-fit:contain;border-radius:5px}
 .harness>summary:before{left:auto;right:8px}
-.stack .stack.agents{margin-inline-start:22px}
+/* Keep each branch attached to the marker column while previews resize. */
+#tree{--indent:22px;--connector:color-mix(in srgb,var(--dim) 52%,transparent)}
+.stack .stack.agents{margin-inline-start:var(--indent);margin-inline-end:0}
+.branchStem,.twig{position:relative;display:flow-root}
+.branchStem::before,.twig::before,.twig:not(:last-child)::after{
+ content:'';position:absolute;pointer-events:none;border-inline-start:1px solid var(--connector)
+}
+.branchStem::before{inset-inline-start:15px;top:-6px;bottom:0}
+.twig::before,.twig:not(:last-child)::after{inset-inline-start:calc(15px - var(--indent));top:0}
+.twig::before{height:17px;width:calc(var(--indent) - 10px);border-bottom:1px solid var(--connector);border-end-start-radius:5px}
+.twig:not(:last-child)::after{top:0;bottom:0}
+.twig:not(:last-child)::before{border-end-start-radius:0;border-inline-start:0;inset-block-start:16px;height:1px}
 #current .dockAgents .pinned{padding-inline-start:25px}
 button.metric[data-section=team]{background:transparent;text-decoration:none;transition:color .12s ease}
 .metric[data-section=team]:hover{color:var(--fg)}
@@ -224,7 +235,7 @@ nav button{font-size:clamp(11px,3.45vw,13px);overflow-wrap:anywhere}
 }
 
 #clearEnded{display:grid;place-items:center;width:22px;min-width:19px;margin-inline-start:0}
-#clearEnded:disabled{opacity:.35;cursor:default;background:none}
+.runningTab{display:inline-flex;align-items:center;gap:0;min-width:0}
 nav button:is(:hover,:active,:focus){background:transparent}
 nav button:enabled:hover{color:var(--fg)}
 nav button:focus-visible{outline-offset:2px;border-radius:2px}

@@ -1,3 +1,12 @@
+# 1.0.5
+
+- Follow nested subagents with connector lines that stay aligned as previews expand and collapse.
+- Keep at least three lines of longer previews visible in crowded panels. Short messages use only the space they need.
+- Show the broom next to the running count only when there are finished entries to clear.
+- Finish pending reads before shutting down the collector.
+
+No new permissions.
+
 # 1.0.4
 
 - Follow live Orca replies using the local Orca CLI when the saved journal still contains only the opening fragment. Fall back to saved text if live reading is unavailable.

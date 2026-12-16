@@ -537,7 +537,7 @@ def serve():
         except Exception:
             respond(seq,dict(opened=False,cancelled=event.is_set()))
 
-    with ThreadPoolExecutor(1) as reader, ThreadPoolExecutor(1) as navigator, ThreadPoolExecutor(2) as pool:
+    with ThreadPoolExecutor(2) as pool, ThreadPoolExecutor(1) as reader, ThreadPoolExecutor(1) as navigator:
         streams=Streams(pool)
         navigator.submit(navigation.warm)
         for line in sys.stdin:
