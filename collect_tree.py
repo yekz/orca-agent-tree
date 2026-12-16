@@ -15,11 +15,79 @@ def clean(s):
 def status(s):
     return {'working':'running','completed':'completed','running':'running','failed':'failed','interrupted':'interrupted','cancelled':'interrupted','error':'failed'}.get(s,'unknown')
 
+def branch_at(workspace):
+    """Read only a local worktree HEAD. Never run git or follow a remote gitdir."""
+    def local(path):
+        return path.is_absolute() and not str(path).startswith(("//", "\\\\"))
+    def first_line(path):
+        if path.is_symlink() or not path.is_file():
+            return ""
+        with path.open(encoding="utf8") as stream:
+            return stream.readline(1024).strip()
+
+    try:
+        cwd = Path(str(workspace).split("::")[-1])
+        if not local(cwd):
+            return None
+        for folder in (cwd, *cwd.parents):
+            marker = folder / ".git"
+            if marker.is_symlink():
+                return None
+            if marker.is_dir():
+                gitdir = marker
+            elif marker.is_file():
+                link = first_line(marker)
+                if not link.startswith("gitdir: "):
+                    return None
+                gitdir = folder / link[8:]
+                if not local(gitdir) or gitdir.parent.name != "worktrees":
+                    return None
+                if Path(first_line(gitdir / "gitdir")) != marker:
+                    return None
+            else:
+                continue
+            ref = first_line(gitdir / "HEAD")
+            if ref.startswith("ref: refs/heads/"):
+                return ref[16:]
+            return None
+    except (OSError, ValueError):
+        return None
+
+
+def metrics(items, cache, fallback=None):
+    latest = items[-1]
+    path = latest.get("worktree") or latest.get("workspace") or ""
+    if path not in cache:
+        cache[path] = branch_at(path)
+    result = {}
+    branch = cache[path] or fallback
+    if branch:
+        result["branch"] = clean(branch)[:160]
+    turns = latest.get("turnCount")
+    if latest["source"] == "OpenCode":
+        turns = len(items)
+    if type(turns) is int and turns > 0:
+        result["turns"] = turns
+    steps = [r.get("steps") for r in items]
+    if all(type(v) is int and v >= 0 for v in steps):
+        result["steps"] = sum(steps)
+    tokens, millis = 0, 0
+    for r in items:
+        t, ms = r.get("decodeTokens"), r.get("decodeMs")
+        if type(t) in (int, float) and type(ms) in (int, float) and t > 0 and ms > 0:
+            tokens += t
+            millis += ms
+    if millis:
+        result["tps"] = tokens * 1000 / millis
+    return result
+
+
 def orca():
     db=Path(os.environ.get('ORCA_USER_DATA_PATH') or dsh.orca_base())/'agent-session-domain.db'
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.6)) as d:
         d.execute('begin')
         sessions={k:json.loads(v) for k,v in d.execute('select session_id,record_json from agent_session_records')}
+        counts=dict(d.execute("select session_id,count(*) from journal_items where kind='turn' and hidden=0 group by session_id"))
         turns={}; commands=[]; native={}; threads={}
         for sid,key,data in d.execute("""select session_id,item_id,payload_json from journal_items where kind='turn' and hidden=0 order by rowid desc limit 120"""):
             b=json.loads(data)['body']
@@ -30,7 +98,7 @@ def orca():
             handles={x.get('handle',{}).get('threadId') for x in links}
             fallback=next(iter(handles)) if len(handles)==1 else None
             start=b.get('startedAt') or b.get('requestedAt') or 0
-            turns[key]=dict(effort=(ss.get('options') or {}).get('effort'),context=((b.get('contextUsage') or {}).get('used') or {}),fallback=fallback,sid=sid,project=project,workspace=ss.get('location',{}).get('workspaceId') or project,id=key,parent=None,title=project or 'Orca',source='Orca',model=ss.get('provider',''),status=status(b.get('state')),start=start,last=b.get('completedAt') or start,detail='',logs=[],count=0,uid=b.get('userItemId'),tid=b.get('turnId'))
+            turns[key]=dict(turnCount=counts.get(sid),effort=(ss.get('options') or {}).get('effort'),context=((b.get('contextUsage') or {}).get('used') or {}),fallback=fallback,sid=sid,project=project,workspace=ss.get('location',{}).get('workspaceId') or project,id=key,parent=None,title=project or 'Orca',source='Orca',model=ss.get('provider',''),status=status(b.get('state')),start=start,last=b.get('completedAt') or start,detail='',logs=[],count=0,uid=b.get('userItemId'),tid=b.get('turnId'))
         by_user={v['uid']:v for v in turns.values() if v['uid']}
         for key,parent,tid,kind,role,data in d.execute("""select item_id,turn_item_id,codex_thread_id,kind,message_role,payload_json from journal_items where hidden=0 and (kind='tool-call' or message_role in ('user','assistant') or codex_thread_id is not null or item_id like 'orca:subagent%') order by rowid desc limit 12000"""):
             v=turns.get(parent)
@@ -128,12 +196,15 @@ def sessions_tree(rows,warnings):
         alias[r['id']]=k
         buckets[k].append(r)
         if r['parent']: parents[k]=r['parent']
-    meta={};models={};efforts={}
+    meta={};models={};efforts={};branches={};branch_cache={}
     try:
         db=codex_home/'state_5.sqlite'
         with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.5)) as d:
-            field="reasoning_effort" if any(c[1]=="reasoning_effort" for c in d.execute("pragma table_info(threads)")) else "null"
-            for tid,name,model,effort in d.execute(f"select id,name,model,{field} from threads"):
+            columns={c[1] for c in d.execute("pragma table_info(threads)")}
+            branch="git_branch" if "git_branch" in columns else "null"
+            field="reasoning_effort" if "reasoning_effort" in columns else "null"
+            for tid,name,model,effort,ref in d.execute(f"select id,name,model,{field},{branch} from threads"):
+                if ref:branches[tid]=ref
                 if effort:efforts[tid]=effort
                 if name:meta[tid]=name
                 if model:models[tid]=model
@@ -174,6 +245,8 @@ def sessions_tree(rows,warnings):
         used,window=ctx.get('usedTokens'),ctx.get('windowTokens')
         ctx=dict(used=used,window=window) if isinstance(used,(int,float)) and used>=0 and isinstance(window,(int,float)) and window>0 else None
         out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=max(x['last'] for x in items),count=sum(x['count'] for x in items),logs=logs[:24],rounds=[summary(x) for x in reversed(items[-16:])],tasks=r.get('tasks',[]),progress=r.get('progress') or {},total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
+        fallback=branches.get(tid) if src in ("Orca","Codex") else None
+        out[k].update(metrics(items,branch_cache,fallback))
     for n in out.values():
         seen={n['id']}
         p=n

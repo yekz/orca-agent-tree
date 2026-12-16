@@ -73,6 +73,27 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual(record["status"], "unknown")
             dsh.cache.clear()
 
+    def test_session_metrics(self):
+        rows = [dict(source="OpenCode", steps=2, decodeTokens=80, decodeMs=1000),
+                dict(source="OpenCode", steps=1, decodeTokens=20, decodeMs=3000)]
+        self.assertEqual(tree.metrics(rows, {}), dict(steps=3, turns=2, tps=25))
+        self.assertEqual(tree.metrics([dict(source="Codex", count=18, decodeMs=0)], {}), {})
+
+    def test_worktree_branch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            gitdir = root/".git"/"worktrees"/"demo"
+            gitdir.mkdir(parents=True)
+            worktree = root/"demo"
+            worktree.mkdir()
+            marker = worktree/".git"
+            marker.write_text("gitdir: "+str(gitdir), encoding="utf8")
+            (gitdir/"gitdir").write_text(str(marker), encoding="utf8")
+            (gitdir/"HEAD").write_text("ref: refs/heads/feature/demo\n")
+            self.assertEqual(tree.branch_at(worktree), "feature/demo")
+            (gitdir/"HEAD").write_text("a"*40)
+            self.assertIsNone(tree.branch_at(worktree))
+
     def test_languages(self):
         languages = json.loads((ROOT/"languages.js").read_text(encoding="utf8").split("=", 1)[1])
         self.assertEqual(set(languages), set("zh en ja ko ar bn de es fr hi id pt ru tr ur".split()))

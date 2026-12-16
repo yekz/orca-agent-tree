@@ -61,6 +61,7 @@ def _scan(file, child):
                 if record["type"] == "event_msg" and kind in _EVENTS:
                     cache["status"] = _EVENTS[kind]
                     if kind == "task_started":
+                        cache["turns"] = cache.get("turns", 0) + 1
                         cache["preview"] = ""
                         cache["turn"] = payload.get("root_turn_id")
                     else:
@@ -126,5 +127,5 @@ def collect():
             result.append(dict(id="codex:"+r["id"], parent="codex:"+p if p in ids else None,
                 project=Path(r["cwd"]).name,workspace=r["cwd"],origin=r["originator"],title=title if p else (r["name"] or r["title"] or title),source="Codex",model=r["model"] or "",status=status,start=start,last=last,
                 detail=detail,logs=[dict(time=x["time"],name=x["name"],state=x["state"]) for x in c.get("logs",[])],
-                preview=c.get("preview",""),context=c.get("context"),count=c.get("count",0),root_turn_id=c.get("turn")))
+                turnCount=c.get("turns"),preview=c.get("preview",""),context=c.get("context"),count=c.get("count",0),root_turn_id=c.get("turn")))
         return result

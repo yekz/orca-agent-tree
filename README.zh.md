@@ -2,6 +2,10 @@
 
 [简体中文](README.zh.md) · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [বাংলা](README.bn.md) · [العربية](README.ar.md) · [اردو](README.ur.md)
 
+**运筹方寸间，掌控千军势。**
+
+*Command an army of agents from a single pane.*
+
 在 Orca 侧栏按项目查看本机 AI 会话、子代理和任务树。
 
 **Orca ≥ 1.4.311 · Python ≥ 3.10 · Windows**
@@ -9,7 +13,7 @@ Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
 
-## [Agent Tree ↗](https://www.onorca.dev/plugins/yekz/orca-agent-tree)
+## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 
 从插件市场安装 Agent Tree，阅读并批准受信任的工作进程权限，点击树形图标。请将 Python 3.10 或更高版本加入 PATH。
 
@@ -23,10 +27,14 @@ Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 若市场尚未收录，可以使用下面的 Git 安装命令。请先核对权限，在 Orca 主机上配置可信的 Python，修改 PATH 后重启 Orca。
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.0
+orca plugin install yekz/orca-agent-tree@v1.0.1
 ```
 
 ## 执行详情
+
+刷新按钮右侧的设置可单独开关八项信息。Git 分支、轮数与步数、输出速度（tok/s）与会话标题同排显示。面板变窄时依次隐藏轮步数、速度、分支。
+
+DSH 使用原生步骤和解码统计，OpenCode 按助手回复计步，速度按有流式时间的回复计算。分支优先读取工作树当前 HEAD，缺失时尝试读取 Codex 线程记录。
 
 点击团队人数展开已完成的子代理，点击进度条查看任务，点击会话查看工具调用。模型后的思考强度和上下文占用仅在有记录时出现。
 

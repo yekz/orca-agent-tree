@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "agent-tree",
   "name": "Agent Tree · AI Session & Subagent Monitor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Monitor local Orca, Codex, OpenCode and DeepSeek Harness sessions. Track subagents, task trees, reasoning effort and context usage in one sidebar.",
   "engines": {
     "orca": ">=1.4.311"
@@ -29,13 +29,13 @@
   "icon": "icon.png",
   "cover": {
     "path": "media/cover.png",
-    "alt": "Agent Tree with a live session and subagents"
+    "alt": "Command an army of agents from a single pane. Agent Tree showing live sessions, branches and subagents."
   },
   "screenshots": [
     {
       "path": "media/overview.png",
-      "caption": "Live sessions, subagents and context usage",
-      "alt": "Live sessions, subagents and context usage"
+      "caption": "One line per session with Git branch, turns, steps and output speed",
+      "alt": "Orca, DSH, OpenCode and Codex sessions with branch names, turn and step counts and tok/s"
     },
     {
       "path": "media/tasks.png",

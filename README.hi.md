@@ -1,5 +1,7 @@
 # Agent Tree · सत्र / टीम / कार्य वृक्ष
 
+**Command an army of agents from a single pane.**
+
 [简体中文](README.zh.md) · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [বাংলা](README.bn.md) · [العربية](README.ar.md) · [اردو](README.ur.md)
 
 Orca के साइडबार में प्रोजेक्ट के अनुसार स्थानीय AI सत्र, उप-एजेंट और कार्य वृक्ष देखें।
@@ -9,17 +11,19 @@ Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
 
-## [Agent Tree ↗](https://www.onorca.dev/plugins/yekz/orca-agent-tree)
+## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 
 Python 3.10 या नया संस्करण PATH में जोड़ें। प्लगइन से Agent Tree स्थापित करें, वर्कर की अनुमतियाँ जाँचें और पेड़ का चिह्न खोलें।
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.0
+orca plugin install yekz/orca-agent-tree@v1.0.1
 ```
 
 ## निष्पादन विवरण
 
 पूर्ण एजेंट देखने के लिए टीम की संख्या, कार्यों के लिए प्रगति पट्टी और टूल कॉल के लिए सत्र चुनें। उपलब्ध होने पर मॉडल के बाद तर्क का स्तर और संदर्भ उपयोग दिखते हैं।
+
+रीफ़्रेश के पास सेटिंग में चुनें कि सत्र की पंक्ति में Git शाखा, चक्र और चरणों की संख्या तथा आउटपुट गति (tok/s) दिखानी है या नहीं।
 
 ![सत्र](media/overview.png)
 ![कार्य वृक्ष](media/tasks.png)

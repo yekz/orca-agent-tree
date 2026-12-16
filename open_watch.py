@@ -30,13 +30,15 @@ def _read(db, cutoff):
     nodes = []
     for directory, sid, title, busy, idle, outcome, model, variant in sessions:
         turns = []
-        for mid, kind, start, last, prompt, mid_model, effort, result, error in db.execute("""
+        for mid, kind, start, last, prompt, mid_model, effort, result, error, tokens, elapsed in db.execute("""
             SELECT id,type,time_created,time_updated,
                 CASE WHEN type='user' THEN substr(json_extract(data,'$.text'),1,600) END,
                 CASE WHEN type='assistant' THEN json_extract(data,'$.model.id') END,
                 CASE WHEN type='assistant' THEN json_extract(data,'$.model.variant') END,
                 CASE WHEN type='idle' THEN json_extract(data,'$.outcome') END,
-                CASE WHEN type='idle' THEN json_extract(data,'$.error.type') END
+                CASE WHEN type='idle' THEN json_extract(data,'$.error.type') END,
+                json_extract(data,'$.tokens.output'),
+                json_extract(data,'$.time.completed') - json_extract(data,'$.time.streamed')
             FROM session_message WHERE session_id=? AND type IN ('user','assistant','idle')
             ORDER BY seq
         """, (sid,)):
@@ -46,11 +48,16 @@ def _read(db, cutoff):
                 turns.append(dict(id=f'open:{sid}:{mid}', parent=None, project=Path(directory or ".").name,workspace=directory,sid=sid, session_title=label,
                                   title=f'{label} · #{i}', source='OpenCode', model='',
                                   status='unknown', start=start, last=start, detail=safe(prompt, 240),
-                                  logs=[], count=0))
+                                  logs=[], count=0, steps=0, decodeTokens=0, decodeMs=0))
             if not turns:
                 continue
             turn = turns[-1]
             turn['last'] = max(turn['last'], last or start)
+            if kind == 'assistant':
+                turn['steps'] += 1
+                if isinstance(tokens, (int, float)) and tokens > 0 and isinstance(elapsed, (int, float)) and elapsed > 0:
+                    turn['decodeTokens'] += tokens
+                    turn['decodeMs'] += elapsed
             if mid_model:
                 turn['model'] = safe(mid_model)
                 turn['effort'] = effort

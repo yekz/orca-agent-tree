@@ -1,5 +1,7 @@
 # Agent Tree · 세션 / 팀 / 작업 트리
 
+**Command an army of agents from a single pane.**
+
 [简体中文](README.zh.md) · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [বাংলা](README.bn.md) · [العربية](README.ar.md) · [اردو](README.ur.md)
 
 Orca 사이드바에서 로컬 AI 세션, 하위 에이전트, 작업 트리를 프로젝트별로 확인하세요.
@@ -9,17 +11,19 @@ Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
 
-## [Agent Tree ↗](https://www.onorca.dev/plugins/yekz/orca-agent-tree)
+## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 
 Python 3.10 이상을 PATH에 추가하고 플러그인에서 Agent Tree를 설치하세요. 워커 권한을 확인한 뒤 트리 아이콘을 누르세요.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.0
+orca plugin install yekz/orca-agent-tree@v1.0.1
 ```
 
 ## 실행 세부 정보
 
 팀 인원수를 누르면 완료된 에이전트가, 진행률 막대를 누르면 작업이, 세션을 누르면 도구 호출이 표시됩니다. 기록이 있으면 모델 뒤에 추론 강도와 컨텍스트 사용량이 표시됩니다.
+
+새로 고침 옆 설정에서 세션 이름과 같은 줄에 표시할 Git 브랜치, 턴과 단계 수, 출력 속도(tok/s)를 선택하세요.
 
 ![세션](media/overview.png)
 ![작업 트리](media/tasks.png)

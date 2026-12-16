@@ -1,5 +1,7 @@
 # Agent Tree · セッション / チーム / タスクツリー
 
+**Command an army of agents from a single pane.**
+
 [简体中文](README.zh.md) · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [বাংলা](README.bn.md) · [العربية](README.ar.md) · [اردو](README.ur.md)
 
 Orca のサイドバーでローカルの AI セッション、サブエージェント、タスクツリーをプロジェクト別に確認できます。
@@ -9,17 +11,19 @@ Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
 
-## [Agent Tree ↗](https://www.onorca.dev/plugins/yekz/orca-agent-tree)
+## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 
 Python 3.10 以降を PATH に追加し、プラグインから Agent Tree をインストールします。ワーカーの権限を確認し、ツリーのアイコンを開きます。
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.0
+orca plugin install yekz/orca-agent-tree@v1.0.1
 ```
 
 ## 実行の詳細
 
 チームの人数で完了したメンバーを表示し、進捗バーでタスク、セッションでツール呼び出しを確認します。記録があればモデル名の後に推論強度とコンテキスト使用率が表示されます。
+
+更新ボタン横の設定で、セッション名と同じ行に表示する Git ブランチ、ターン数とステップ数、出力速度（tok/s）を選択できます。
 
 ![セッション](media/overview.png)
 ![タスクツリー](media/tasks.png)

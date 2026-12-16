@@ -1,5 +1,7 @@
 # Agent Tree · Sesiones / Equipo / Árbol de tareas
 
+**Command an army of agents from a single pane.**
+
 [简体中文](README.zh.md) · [English](README.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português](README.pt.md) · [Русский](README.ru.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [हिन्दी](README.hi.md) · [বাংলা](README.bn.md) · [العربية](README.ar.md) · [اردو](README.ur.md)
 
 Consulta sesiones locales de IA, subagentes y tareas por proyecto en la barra lateral de Orca.
@@ -9,17 +11,19 @@ Orca · Codex Desktop · OpenCode · DeepSeek Harness (DSH)
 
 ![Agent Tree](media/cover.png)
 
-## [Agent Tree ↗](https://www.onorca.dev/plugins/yekz/orca-agent-tree)
+## [Agent Tree ↗](https://orca.dev/plugins/yekz/orca-agent-tree)
 
 Añade Python 3.10 o posterior al PATH. Instala Agent Tree desde Complementos, revisa los permisos del proceso y abre el icono del árbol.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.0
+orca plugin install yekz/orca-agent-tree@v1.0.1
 ```
 
 ## Detalles de ejecución
 
 Pulsa el contador del equipo para ver los agentes finalizados, la barra para las tareas y la sesión para las llamadas a herramientas. El esfuerzo y el contexto aparecen tras el modelo si están disponibles.
+
+En los ajustes junto a Actualizar, elige si quieres ver la rama de Git, los turnos y pasos y la velocidad de salida (tok/s) en la misma fila que la sesión.
 
 ![Sesiones](media/overview.png)
 ![Árbol de tareas](media/tasks.png)

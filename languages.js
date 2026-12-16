@@ -57,7 +57,15 @@ export const languages = {
     "untitled": "未命名会话",
     "readError": "读取失败",
     "python": "请检查 Python 3 环境",
-    "locale": "语言"
+    "locale": "语言",
+    "fields": "右侧显示",
+    "icon": "模型图标",
+    "model": "模型名称",
+    "channel": "渠道",
+    "branch": "分支",
+    "steps": "步",
+    "speed": "输出速度",
+    "reset": "恢复默认"
   },
   "en": {
     "language": "English",
@@ -117,7 +125,15 @@ export const languages = {
     "untitled": "Untitled session",
     "readError": "Read failed",
     "python": "Check Python 3 installation",
-    "locale": "Language"
+    "locale": "Language",
+    "fields": "Right-side fields",
+    "icon": "Model icon",
+    "model": "Model name",
+    "channel": "Channel",
+    "branch": "Branch",
+    "steps": "steps",
+    "speed": "Output speed",
+    "reset": "Reset defaults"
   },
   "ja": {
     "language": "日本語",
@@ -177,7 +193,15 @@ export const languages = {
     "untitled": "無題のセッション",
     "readError": "読み込み失敗",
     "python": "Python 3 を確認してください",
-    "locale": "言語"
+    "locale": "言語",
+    "fields": "右側の表示",
+    "icon": "モデルアイコン",
+    "model": "モデル名",
+    "channel": "チャネル",
+    "branch": "ブランチ",
+    "steps": "ステップ",
+    "speed": "出力速度",
+    "reset": "初期設定に戻す"
   },
   "ko": {
     "language": "한국어",
@@ -237,7 +261,15 @@ export const languages = {
     "untitled": "제목 없는 세션",
     "readError": "읽기 실패",
     "python": "Python 3 설치 확인",
-    "locale": "언어"
+    "locale": "언어",
+    "fields": "오른쪽 표시",
+    "icon": "모델 아이콘",
+    "model": "모델 이름",
+    "channel": "채널",
+    "branch": "브랜치",
+    "steps": "단계",
+    "speed": "출력 속도",
+    "reset": "기본값 복원"
   },
   "fr": {
     "language": "Français",
@@ -297,7 +329,15 @@ export const languages = {
     "untitled": "Session sans titre",
     "readError": "Lecture impossible",
     "python": "Vérifiez Python 3",
-    "locale": "Langue"
+    "locale": "Langue",
+    "fields": "Affichage à droite",
+    "icon": "Icône du modèle",
+    "model": "Modèle",
+    "channel": "Canal",
+    "branch": "Branche",
+    "steps": "étapes",
+    "speed": "Débit de sortie",
+    "reset": "Réinitialiser"
   },
   "de": {
     "language": "Deutsch",
@@ -357,7 +397,15 @@ export const languages = {
     "untitled": "Unbenannte Sitzung",
     "readError": "Lesefehler",
     "python": "Python 3 prüfen",
-    "locale": "Sprache"
+    "locale": "Sprache",
+    "fields": "Anzeige rechts",
+    "icon": "Modellsymbol",
+    "model": "Modellname",
+    "channel": "Kanal",
+    "branch": "Branch",
+    "steps": "Schritte",
+    "speed": "Ausgaberate",
+    "reset": "Zurücksetzen"
   },
   "es": {
     "language": "Español",
@@ -417,7 +465,15 @@ export const languages = {
     "untitled": "Sesión sin título",
     "readError": "Error de lectura",
     "python": "Comprueba Python 3",
-    "locale": "Idioma"
+    "locale": "Idioma",
+    "fields": "Campos de la derecha",
+    "icon": "Icono del modelo",
+    "model": "Modelo",
+    "channel": "Canal",
+    "branch": "Rama",
+    "steps": "pasos",
+    "speed": "Velocidad de salida",
+    "reset": "Restablecer"
   },
   "pt": {
     "language": "Português",
@@ -477,7 +533,15 @@ export const languages = {
     "untitled": "Sessão sem título",
     "readError": "Erro de leitura",
     "python": "Verifique o Python 3",
-    "locale": "Idioma"
+    "locale": "Idioma",
+    "fields": "Campos à direita",
+    "icon": "Ícone do modelo",
+    "model": "Modelo",
+    "channel": "Canal",
+    "branch": "Ramo",
+    "steps": "etapas",
+    "speed": "Velocidade de saída",
+    "reset": "Restaurar padrões"
   },
   "ru": {
     "language": "Русский",
@@ -537,7 +601,15 @@ export const languages = {
     "untitled": "Без названия",
     "readError": "Ошибка чтения",
     "python": "Проверьте Python 3",
-    "locale": "Язык"
+    "locale": "Язык",
+    "fields": "Поля справа",
+    "icon": "Значок модели",
+    "model": "Модель",
+    "channel": "Канал",
+    "branch": "Ветка",
+    "steps": "шагов",
+    "speed": "Скорость вывода",
+    "reset": "Сбросить"
   },
   "tr": {
     "language": "Türkçe",
@@ -597,7 +669,15 @@ export const languages = {
     "untitled": "Adsız oturum",
     "readError": "Okuma hatası",
     "python": "Python 3 kurulumunu kontrol edin",
-    "locale": "Dil"
+    "locale": "Dil",
+    "fields": "Sağdaki alanlar",
+    "icon": "Model simgesi",
+    "model": "Model adı",
+    "channel": "Kanal",
+    "branch": "Dal",
+    "steps": "adım",
+    "speed": "Çıkış hızı",
+    "reset": "Sıfırla"
   },
   "id": {
     "language": "Bahasa Indonesia",
@@ -657,7 +737,15 @@ export const languages = {
     "untitled": "Sesi tanpa judul",
     "readError": "Gagal membaca",
     "python": "Periksa Python 3",
-    "locale": "Bahasa"
+    "locale": "Bahasa",
+    "fields": "Tampilan kanan",
+    "icon": "Ikon model",
+    "model": "Nama model",
+    "channel": "Kanal",
+    "branch": "Cabang",
+    "steps": "langkah",
+    "speed": "Kecepatan keluaran",
+    "reset": "Atur ulang"
   },
   "hi": {
     "language": "हिन्दी",
@@ -717,7 +805,15 @@ export const languages = {
     "untitled": "शीर्षकहीन सत्र",
     "readError": "पढ़ने में विफल",
     "python": "Python 3 जाँचें",
-    "locale": "भाषा"
+    "locale": "भाषा",
+    "fields": "दाईं ओर जानकारी",
+    "icon": "मॉडल आइकन",
+    "model": "मॉडल का नाम",
+    "channel": "चैनल",
+    "branch": "शाखा",
+    "steps": "चरण",
+    "speed": "आउटपुट गति",
+    "reset": "रीसेट करें"
   },
   "bn": {
     "language": "বাংলা",
@@ -777,7 +873,15 @@ export const languages = {
     "untitled": "নামহীন সেশন",
     "readError": "পড়া যায়নি",
     "python": "Python 3 পরীক্ষা করুন",
-    "locale": "ভাষা"
+    "locale": "ভাষা",
+    "fields": "ডান দিকের তথ্য",
+    "icon": "মডেলের আইকন",
+    "model": "মডেলের নাম",
+    "channel": "চ্যানেল",
+    "branch": "শাখা",
+    "steps": "ধাপ",
+    "speed": "আউটপুটের গতি",
+    "reset": "ডিফল্টে ফিরুন"
   },
   "ar": {
     "language": "العربية",
@@ -837,7 +941,15 @@ export const languages = {
     "untitled": "جلسة بلا عنوان",
     "readError": "تعذرت القراءة",
     "python": "تحقق من تثبيت Python 3",
-    "locale": "اللغة"
+    "locale": "اللغة",
+    "fields": "حقول اليمين",
+    "icon": "أيقونة النموذج",
+    "model": "اسم النموذج",
+    "channel": "القناة",
+    "branch": "الفرع",
+    "steps": "خطوات",
+    "speed": "سرعة الإخراج",
+    "reset": "استعادة الإعدادات"
   },
   "ur": {
     "language": "اردو",
@@ -897,6 +1009,14 @@ export const languages = {
     "untitled": "بے عنوان سیشن",
     "readError": "پڑھنے میں خرابی",
     "python": "Python 3 چیک کریں",
-    "locale": "زبان"
+    "locale": "زبان",
+    "fields": "دائیں جانب معلومات",
+    "icon": "ماڈل کا نشان",
+    "model": "ماڈل کا نام",
+    "channel": "چینل",
+    "branch": "برانچ",
+    "steps": "مراحل",
+    "speed": "آؤٹ پٹ کی رفتار",
+    "reset": "ڈیفالٹ بحال کریں"
   }
 }

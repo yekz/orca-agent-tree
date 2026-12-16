@@ -40,6 +40,51 @@ function contextRing(n){
  }
  return ''
 }
+const fieldKeys=['channel','icon','model','effort','context','branch','counts','speed']
+let hiddenFields=new Set()
+try{hiddenFields=new Set(JSON.parse(localStorage.getItem('hiddenFields')||'[]'))}catch{}
+const enabled=key=>!hiddenFields.has(key)
+const fields=$('#fields')
+function renderSettings(){
+ $('#fieldTitle').textContent=L.fields
+ $('#defaults').textContent=L.reset
+ $('#options').replaceChildren(...fieldKeys.map(key=>{
+  const label=document.createElement('label'),box=document.createElement('input')
+  box.type='checkbox';box.checked=enabled(key);box.value=key
+  const text=key==='counts'?L.turns+' / '+L.steps:key==='speed'?L.speed+' (tok/s)':key==='channel'?'DSH · '+L.channel:L[key]
+  label.append(box,text)
+  return label
+ }))
+}
+function updateFields(){
+ try{localStorage.setItem('hiddenFields',JSON.stringify([...hiddenFields]))}catch{}
+ draw()
+}
+$('#settings').onclick=()=>{renderSettings();fields.showModal()}
+$('#closeFields').onclick=()=>fields.close()
+fields.onclick=e=>{if(e.target===fields)fields.close()}
+$('#options').onchange=({target})=>{
+ if(target.checked)hiddenFields.delete(target.value)
+ else hiddenFields.add(target.value)
+ updateFields()
+}
+$('#defaults').onclick=()=>{hiddenFields.clear();renderSettings();updateFields()}
+function secondary(n){
+ const parts=[]
+ if(enabled('branch')&&n.branch){
+  parts.push('<span class="ref" title="'+esc(L.branch+' · '+n.branch)+'"><svg width="12" height="12" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="4" cy="3" r="2"/><circle cx="4" cy="13" r="2"/><circle cx="12" cy="4" r="2"/><path d="M4 5v6M12 6c0 4-8 2-8 5"/></svg><bdi>'+esc(n.branch)+'</bdi></span>')
+ }
+ if(enabled('counts')){
+  const gap=locale==='zh'?'':' '
+  const counts=[[n.turns,L.turns],[n.steps,L.steps]].filter(([x])=>Number.isInteger(x)).map(([x,label])=>x+gap+label)
+  if(counts.length)parts.push('<span class="counts">'+counts.join(' ')+'</span>')
+ }
+ if(enabled('speed')&&Number.isFinite(n.tps)&&n.tps>0){
+  const rate=n.tps.toLocaleString(locale,{maximumFractionDigits:n.tps>=10?0:1})
+  parts.push('<span class="speed" dir="ltr" title="'+L.speed+'">'+rate+' tok/s</span>')
+ }
+ return parts.length?'<span class="secondary">'+parts.join('')+'</span>':''
+}
 function modelBadge(n){
  const full=n.model||'',id=full.split('/').pop().trim().toLowerCase()
  const brands={openai:/^(gpt|o[134]|codex)/,deepseek:/^deepseek/,tencent:/^(hy[0-9]|hunyuan|tencent)/,sensenova:/^(sn-|sensenova)/,claude:/^(claude|anthropic)/,gemini:/^gemini/,qwen:/^qwen/,kimi:/^kimi/,xai:/^grok/,minimax:/^minimax/,zai:/^glm/,bytedance:/^doubao/,stepfun:/^stepfun/}
@@ -51,7 +96,10 @@ function modelBadge(n){
  const prefix=channel?'<span class="channel">'+esc(channel)+'</span>':''
  const level=String(n.effort??'').trim().toLowerCase()
  const effort=/^(default|none|off|minimal|low|medium|high|xhigh|extra[_-]?high|max|auto|adaptive|enabled|disabled|ultra|very[_-]?high|on)$/.test(level)?`<span class="effort" title="${L.effort} · `+level+'">'+effortLabel(level)+'</span>':''
- return '<small class="model" title="'+esc(full||L.unknownModel)+'">'+prefix+icon+'<span>'+esc(label)+'</span>'+effort+'</small>'+contextRing(n)
+ const parts=(enabled('channel')?prefix:'')+(enabled('icon')?icon:'')+
+  (enabled('model')?'<span>'+esc(label)+'</span>':'')+(enabled('effort')?effort:'')
+ const badge=parts?'<small class="model" title="'+esc(full||L.unknownModel)+'">'+parts+'</small>':''
+ return secondary(n)+badge+(enabled('context')?contextRing(n):'')
 }
 function draw(){
  if(!data)return
@@ -168,6 +216,17 @@ function filterChanged(){
  tree.scrollTop=0;draw()
 }
 $('#query').oninput=filterChanged
+let lastSync=0
+function syncAge(){
+ if(!lastSync)return
+ const seconds=Math.max(0,Math.floor((Date.now()-lastSync)/1000))
+ const [unit,scale]=seconds<60?['second',1]:seconds<3600?['minute',60]:seconds<86400?['hour',3600]:['day',86400]
+ const count=Math.floor(seconds/scale)
+ const age=locale==='zh'?(seconds===0?'刚刚':count+' '+({second:'秒',minute:'分',hour:'小时',day:'天'})[unit]+'前'):
+  new Intl.RelativeTimeFormat(locale,{numeric:'auto'}).format(-count,unit)
+ $('#sync').textContent=L.synced+' '+age
+ $('#sync').title=stamp(lastSync)
+}
 async function sync(){
  if(busy)return
  busy=true
@@ -186,8 +245,8 @@ async function sync(){
   result.warnings=result.warnings.map(localize)
   data=result;draw()
   $('#notice').textContent=result.warnings.join(' · ')
-  $('#sync').textContent=`${L.synced} `+clock(data.time)
- }catch(e){$('#notice').textContent=`${L.retry} · `+e.message;$('#sync').textContent=L.offline}
+  lastSync=data.time;syncAge()
+ }catch(e){$('#notice').textContent=`${L.retry} · `+e.message;if(!lastSync)$('#sync').textContent=L.offline}
  finally{busy=false}
 }
 $('#reload').onclick=sync
@@ -349,7 +408,7 @@ picker.value=preference
 function translate(){
  document.documentElement.lang=locale
  document.documentElement.dir=['ar','ur'].includes(locale)?'rtl':'ltr'
- for(const [id,label] of Object.entries({query:L.search,fold:collapsed?L.expand:L.collapse,reload:L.refresh,current:L.current,dismiss:L.close,language:L.locale})){
+ for(const [id,label] of Object.entries({query:L.search,fold:collapsed?L.expand:L.collapse,reload:L.refresh,settings:L.fields,closeFields:L.close,current:L.current,dismiss:L.close,language:L.locale})){
   const el=$('#'+id)
   el.setAttribute('aria-label',label)
   el.title=label
@@ -366,4 +425,4 @@ picker.onchange=()=>{
  L=languages[locale]
  translate();draw();sync()
 }
-translate();sync();setInterval(sync,4000)
+translate();sync();setInterval(sync,4000);setInterval(syncAge,1000)
