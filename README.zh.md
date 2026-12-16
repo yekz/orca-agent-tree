@@ -30,7 +30,7 @@
 
 升级时需重新确认权限。插件通过 `workspace:read` 和 `agent:read` 列出工作区和终端代理，通过 `workspace:write` 切换工作区或聚焦现有终端。不会读取终端屏幕或发送命令。
 
-执行中的会话在最右侧显示本轮用时，新增正文逐字渐显。OpenCode 异常跟随原应用的已读状态，其他来源可在异常记录中单独标为已读。
+执行中的会话在最右侧显示本轮用时，正文按可用高度展示本轮最近几段消息，支持 Markdown 和逐字渐显。高亮跟随 Orca 当前聊天，单独查看执行详情不会改变高亮。OpenCode 异常跟随原应用的已读状态，其他来源可在异常记录中单独标为已读。
 
 ### 数据范围
 
@@ -42,7 +42,7 @@
 若市场尚未收录，可以使用下面的 Git 安装命令。请先核对权限，在 Orca 主机上配置可信的 Python，修改 PATH 后重启 Orca。
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.3
+orca plugin install yekz/orca-agent-tree@v1.0.4
 ```
 
 ## 执行详情
@@ -57,6 +57,6 @@ DSH 使用原生步骤和解码统计，OpenCode 按助手回复计步，速度�
 ![任务树](media/tasks.png)
 ![执行详情](media/details.png)
 
-> 每 4 秒读取本机记录，不上传数据。屏幕可能显示对话片段，分享前请检查。
+> 每 4 秒同步全量记录，执行中的 Orca 预览每 300 毫秒检查一次变化，可通过本机 Orca CLI 补齐生成中的聊天正文。实际延迟取决于宿主。屏幕可能显示对话片段，分享前请检查。
 
 [接入新 Harness → PR](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE) · [Icons](NOTICE.md)

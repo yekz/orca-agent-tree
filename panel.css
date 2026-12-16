@@ -61,7 +61,8 @@ summary{overflow:hidden}
 .model span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .model img{width:15px;height:15px;object-fit:contain;flex:none}
 .dark .model img:is(.openai,.xai,.zai){filter:invert(1)}
-.preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0 9px 7px 38px;color:var(--dim);font-size:12px;line-height:1.55;overflow-wrap:anywhere;max-height:4.65em}
+.preview:empty{display:none}
+.preview{display:block;overflow:hidden;margin:0 9px 7px 38px;color:var(--dim);font-size:12px;line-height:1.55;overflow-wrap:anywhere;max-height:4.65em}
 #current{--dock:color-mix(in srgb,var(--orca-secondary,var(--fill)) 64%,var(--bg));background:var(--dock);border-top:1px solid var(--line);padding:0 12px 9px}
 #current .dockHead{background:var(--dock);padding:8px 0 5px}
 #current .pinned{gap:9px}
@@ -155,7 +156,10 @@ footer{border-top:1px solid var(--line);padding:2px 10px;min-height:30px;positio
 .ctx.caution{color:var(--busy)}.ctx.danger{color:var(--orca-destructive)}
 .row .pick:has(.ctx),#current .pinned:has(.ctx){gap:6px}
 @media(max-width:350px){.pick>.ctx,.pinned>.ctx{gap:2px}.pick .ctx svg,.pinned .ctx svg{width:13px}.row .pick:has(.ctx){gap:4px}.model:has(.channel) .channel{max-width:46px}}
-.harness>summary .appIcon{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:20px;height:20px;object-fit:contain;border-radius:5px}
+.harness>summary{padding-inline:5px 24px}
+.appHeading{display:inline-flex;align-items:center;gap:5px;min-width:0;line-height:20px}
+.appHeading>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appHeading .appIcon{display:block;flex:none;width:20px;height:20px;object-fit:contain;border-radius:5px}
 .harness>summary:before{left:auto;right:8px}
 .stack .stack.agents{margin-inline-start:22px}
 #current .dockAgents .pinned{padding-inline-start:25px}
@@ -256,6 +260,20 @@ nav button:focus-visible{outline-offset:2px;border-radius:2px}
 .metric[data-section=team]{line-height:1;gap:4px}
 
 @media (prefers-reduced-motion:no-preference){
- .preview>span{animation:reveal-character 220ms ease-out backwards}
+ .preview .reveal{animation:reveal-character 80ms ease-out backwards}
  @keyframes reveal-character{from{opacity:0}to{opacity:1}}
 }
+
+/* Keep the bottom of a growing reply visible throughout the height transition. */
+.preview:not(:empty){display:flex;flex-direction:column;justify-content:flex-end;max-height:none;min-width:0;overflow:clip}
+.preview .copy{flex:none;min-width:0;line-height:1.55;user-select:text}
+.preview .heading,.preview strong,.preview th{font-weight:600;color:var(--fg)}
+.preview :is(ul,ol,blockquote,pre,table){margin:0}
+.preview :is(ul,ol){padding-inline-start:1.55em}
+.preview blockquote{border-inline-start:2px solid var(--line);padding-inline-start:8px}
+.preview code{font:11.5px/1.55 var(--orca-font-mono,monospace);background:var(--orca-muted);border-radius:3px;padding-inline:3px}
+.preview pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-inline:6px;background:var(--orca-muted);border-radius:4px}
+.preview pre code{padding:0;background:none}
+.preview table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:11.5px}
+.preview :is(th,td){text-align:start;border-bottom:1px solid var(--line);padding-inline:4px}
+.preview hr{margin:4px 0;border:none;border-top:1px solid var(--line)}

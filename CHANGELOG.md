@@ -1,3 +1,12 @@
+# 1.0.4
+
+- Follow live Orca replies using the local Orca CLI when the saved journal still contains only the opening fragment. Fall back to saved text if live reading is unavailable.
+- Fit up to eight recent messages from the current turn into the free panel space. Keep the newest text visible and retain finished output until acknowledged.
+- Render Markdown locally, including code, tables and lists. New text fades in quickly and preview heights ease into place. Both animations respect reduced motion.
+- Highlight the active Orca chat independently of the execution details selection. Align harness icons and names.
+
+No new plugin grants. Windows tested. Full snapshots refresh every four seconds. The 300 ms preview check is a polling interval, not a guaranteed end-to-end latency.
+
 # 1.0.3
 
 - Group open Orca chats by native dispatch parent. Click a chat to focus its tab on Windows or Shift-click for execution details.

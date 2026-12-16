@@ -11,11 +11,11 @@ function interpreter(){
 }
 let child, sequence=0, refreshing
 const pending=new Map()
-function disconnect(c){
+function disconnect(c,reason='collector'){
  if(c!==child)return
  child=null
  c.kill()
- for(const finish of pending.values())finish({error:'python'})
+ for(const finish of pending.values())finish({error:reason})
 }
 function request(key=null,prepare=false){
  if(!child){
@@ -23,7 +23,7 @@ function request(key=null,prepare=false){
   if(!py)return Promise.resolve({error:'python'})
   const c=child=spawn(py,['-I','-B','-X','utf8',fileURLToPath(new URL('./collect_tree.py',import.meta.url))],{windowsHide:true,stdio:['pipe','pipe','ignore']})
   const fail=()=>disconnect(c)
-  c.on('error',fail);c.on('exit',fail);c.stdin.on('error',fail)
+  c.on('error',()=>disconnect(c,'python'));c.on('exit',fail);c.stdin.on('error',fail)
   createInterface({input:c.stdout}).on('line',line=>{
    if(child!==c)return
    try{
@@ -56,6 +56,7 @@ export default function activate(orca){
   if(data.nodes)terminals=attachTerminals(data,rows,terminals)
   return data
  }
+ orca.panels.handle('previews',()=>request(null,'previews'))
  orca.panels.handle('snapshot',()=>refreshing??=snapshot().finally(()=>{refreshing=null}))
  orca.panels.handle('openSession',async input=>{
   const key=input?.id

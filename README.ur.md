@@ -27,7 +27,7 @@ Orca کی سائیڈ بار میں پروجیکٹ کے مطابق مقامی AI 
 Python 3.10 یا نیا ورژن PATH میں شامل کریں۔ پلگ ان سے Agent Tree انسٹال کریں، ورکر کی اجازتیں دیکھیں اور درخت کا نشان کھولیں۔
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.3
+orca plugin install yekz/orca-agent-tree@v1.0.4
 ```
 
 ## عمل کی تفصیل

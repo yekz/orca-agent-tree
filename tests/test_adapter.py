@@ -77,6 +77,54 @@ class AdapterTest(unittest.TestCase):
                        [('quiet',0)]+[('busy',i) for i in range(121)])
         self.assertEqual(len(tree.recent_turns(db,{'quiet','busy'})),121)
 
+    def test_stream_scoped_to_current_session_and_turn(self):
+        import sqlite3
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.execute('create table journal_items(session_id,turn_item_id,epoch,ordinal,hidden,message_role,payload_json,item_id default 1)')
+        def payload(text):
+            return json.dumps(dict(body=dict(blocks=[dict(type='text',text=text)])))
+        for i,(sid,turn,text) in enumerate([('demo','a','Agent Tree v1'),('demo','b','other turn'),('other','a','other session')]):
+            db.execute("insert into journal_items values(?,?,0,?,0,'assistant',?,1)",(sid,turn,i,payload(text)))
+        target={'Orca:demo':'a'}
+        self.assertEqual(tree.live_previews(db,target)['Orca:demo'],'Agent Tree v1')
+        reply='**Agent Tree v1.0.4**\n- streaming\n- finished'
+        db.execute("update journal_items set payload_json=? where ordinal=0",(payload(reply),))
+        self.assertEqual(tree.live_previews(db,target)['Orca:demo'],reply)
+        result=tree.sessions_tree([dict(sample(1,'demo'),source='Orca',preview=reply)],[])
+        self.assertEqual(result['nodes'][0]['preview'],reply)
+
+    def test_live_reply_and_prior_messages(self):
+        import sqlite3
+        from unittest.mock import Mock
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.execute('create table journal_items(session_id,turn_item_id,epoch,ordinal,hidden,message_role,payload_json,item_id)')
+        db.execute('create table journal_text_tail(session_id,epoch,item_id,seq,text)')
+        for i,text in enumerate(['Earlier','**刚']):
+            row=json.dumps(dict(revision=1,observedAt=tree.now(),body=dict(blocks=[dict(type='text',text=text)])))
+            db.execute("insert into journal_items values('demo','a',0,?,0,'assistant',?,?)",(i,row,i))
+        db.execute("insert into journal_text_tail values('demo',0,1,2,'才')")
+        pool=Mock()
+        future=pool.submit.return_value
+        future.done.return_value=True
+        future.result.return_value='**刚才** 已修复'
+        streams=tree.Streams(pool)
+        def read():return tree.live_previews(db,{'Orca:demo':'a'},streams)['Orca:demo']
+        self.assertEqual(read(),'Earlier\n\n---\n\n**刚才')
+        self.assertEqual(read(),'Earlier\n\n---\n\n**刚才** 已修复')
+        db.execute("update journal_items set payload_json=json_set(payload_json,'$.revision',3,'$.body.blocks[0].text','final') where item_id=1")
+        self.assertEqual(read(),'Earlier\n\n---\n\nfinal')
+        self.assertFalse(streams.entries)
+
+    def test_preview_redacts_before_clipping(self):
+        text='start\n'+'long '*1200+'\npassword: dont-show\n[docs](https://example.org)\nend'
+        preview=tree.excerpt({'preview':text})
+        self.assertTrue(preview.endswith('docs\nend'))
+        self.assertLessEqual(len(preview),4096)
+        self.assertNotIn('dont-show',preview)
+        self.assertNotIn('example.org',preview)
+
     def test_progress(self):
         rows = progress.tasks_in_order([dict(id="a", title="Build"),
             dict(parent="a", title="Test", status="active", done=[2, 4])], tree.clean)

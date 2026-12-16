@@ -2,6 +2,8 @@
 
 Agent Tree is a trusted worker. It runs Node and a Python interpreter from the host PATH with the current user's access. Only approve a source you trust. No network requests or telemetry are used by the plugin. No external account is required.
 
+For open native Orca chats, the collector can run the local Orca CLI with `agent read <session-id> --limit 1 --json` while a reply is streaming. It accepts an assistant message only for the matching chat and stored prefix. If the CLI is unavailable it uses saved journal text. The Markdown renderer uses a local tokenizer and does not fetch images, follow links or execute embedded HTML.
+
 The panel can display sensitive content from all supported local projects, including titles, assistant previews, short request excerpts, tasks, tool names and timestamps. Filtering the view does not restrict collection. Redaction is best effort. Check the panel before sharing it.
 
 - Orca user data contains agent-session-domain.db, orchestration.db (dispatch relationships, task labels and launch model settings) and profiles/local-default/profile-state.db. The reader inspects journal entries to associate OpenCode launches and displays short, best-effort redacted shell command excerpts. Commands are never executed by the monitor.

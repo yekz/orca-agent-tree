@@ -10,3 +10,7 @@ The MIT license in LICENSE covers original Agent Tree work. Product names and ma
 | icons/app-codex.png and model SVGs | [Lobe Icons](https://github.com/lobehub/lobe-icons), icons-static-png and icons-static-svg 1.107.0 (Hunyuan saved as tencent.svg) | [MIT](notices/lobe-icons.txt) |
 
 The marketplace images use fictional data in rendered panels. They do not contain real chat records.
+
+## Markdown parsing
+
+[Marked 18.4.2](https://github.com/markedjs/marked) is bundled in marked.js for offline tokenization. [License](notices/marked.txt)

@@ -205,9 +205,11 @@ def orca(opened=frozenset()):
             if tid and not key.startswith('orca:subagent'):threads.setdefault('codex:'+tid,{})[parent]=v
             a=json.loads(data);b=a['body'];t=a.get('observedAt') or v['start']
             v['last']=max(t,v['last'])
-            if role=='assistant' and not v.get('preview') and v['status']=='running':
-                v['preview']=' '.join(x.get('text','') for x in b.get('blocks',[]) if x.get('type')=='text').strip()
-                if v['preview']=='Viewed image':v['preview']=''
+            if role=='assistant' and v.get('paragraphs',0)<8 and len(v.get('preview',''))<4096:
+                message=' '.join(x.get('text','') for x in b.get('blocks',[]) if x.get('type')=='text').strip()
+                if message and message!='Viewed image':
+                    v['preview']=message+('\n\n---\n\n'+v['preview'] if v.get('preview') else '')
+                    v['paragraphs']=v.get('paragraphs',0)+1
             if kind=='tool-call':
                 name=b.get('name','Tool')
                 cmd=(b.get('input') or {}).get('command','') if isinstance(b.get('input'),dict) else ''
@@ -288,11 +290,96 @@ def tree():
     return filter_closed(sessions_tree(result,warnings),opened)
 
 def excerpt(r):
-    from open_watch import safe
     text=r.get('preview') or ''
     if not isinstance(text,str):return ''
-    text=re.sub(r"\*\*| __","",text).replace(chr(96),"")
-    return safe(text,320)
+    from open_watch import SECRET
+    # Preserve Markdown structure, redact before truncation and never expose link targets.
+    text=re.sub(r'!?\[([^\]\n]*)\]\([^()\n]*\)',r'\1',text)
+    value=SECRET.sub('〔…〕',text).strip()
+    limit=4096
+    return value if len(value)<=limit else '…'+value[1-limit:]
+
+
+def read_stream(sid):
+    """Read only the last message of a known local Orca chat, without shell input."""
+    import subprocess
+    if not re.fullmatch(r'[0-9a-fA-F-]{36}',sid):return ''
+    cli=Path(os.getenv('ORCA_CLI_COMMAND',''))
+    if not cli.is_absolute() and os.name=='nt':
+        cli=Path(os.getenv('LOCALAPPDATA',''))/'Programs/orca/resources/bin/orca.exe'
+    if not cli.is_absolute() or not cli.is_file():return ''
+    try:
+        raw=subprocess.check_output([str(cli),'agent','read',sid,'--limit','1','--json'],
+            stdin=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=2.5,
+            creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        chat=json.loads(raw)['result']
+        if chat.get('kind')!='chat' or chat.get('orcaSessionId')!=sid:return ''
+        last=chat['entries'][-1]
+        if last.get('kind')=='message' and last.get('role')=='assistant':
+            return last.get('text') or ''
+    except (OSError,subprocess.SubprocessError,IndexError,ValueError,KeyError,TypeError,AttributeError):
+        pass
+    return ''
+
+
+class Streams:
+    """Keep CLI reads off the snapshot/navigation path. Owner is the snapshot thread."""
+    def __init__(self,pool):
+        self.pool=pool
+        self.entries={}
+
+    def update(self,sid,item,text):
+        key=(sid,item)
+        state=self.entries.setdefault(key,dict(value='',future=None,next=0))
+        job=state['future']
+        if job and job.done():
+            value=job.result()
+            if isinstance(value,str) and value.startswith(text) and len(value)>len(state['value']):
+                state['value']=value
+            state['future']=None
+            if not value:state['next']=time.monotonic()+1
+        if not state['future'] and time.monotonic()>=state['next']:
+            state['future']=self.pool.submit(read_stream,sid)
+            state['next']=time.monotonic()+.45
+        return state['value'] if state['value'].startswith(text) else text
+
+
+def live_previews(db,targets,streams=None):
+    result={}
+    active=set()
+    has_tail=db.execute("select 1 from sqlite_master where type='table' and name='journal_text_tail'").fetchone()
+    for key,turn in targets.items():
+        sid=key[5:]
+        rows=db.execute("""select epoch,item_id,payload_json from journal_items
+            where session_id=? and hidden=0 and turn_item_id=? and message_role='assistant'
+            order by epoch desc,ordinal desc limit 12""",(sid,turn))
+        parts=[]
+        for epoch,item,payload in rows:
+            record=json.loads(payload)
+            blocks=record['body'].get('blocks',[])
+            text=' '.join(x.get('text','') for x in blocks if x.get('type')=='text')
+            if not text.strip() or text.strip()=='Viewed image':continue
+            if not parts:
+                rev=record.get('revision',0)
+                if has_tail:
+                    chunks=db.execute("""select text from journal_text_tail
+                        where session_id=? and epoch=? and item_id=? and seq>? order by seq""",
+                        (sid,epoch,item,rev))
+                    text+=''.join(chunk for chunk, in chunks)
+                if streams and rev in (1,2) and now()-(record.get('observedAt') or 0)<120000:
+                    active.add((sid,item))
+                    text=streams.update(sid,item,text)
+            parts.append(text.strip())
+            if len(parts)>=8 or sum(map(len,parts))>=4096:break
+        if parts:result[key]=excerpt({'preview':'\n\n---\n\n'.join(reversed(parts))})
+    if streams:
+        for k in set(streams.entries)-active:
+            pending=streams.entries.pop(k)['future']
+            if pending:pending.cancel()
+    return result
+
+
+
 def sessions_tree(rows,warnings):
     from collections import defaultdict
     import hashlib
@@ -354,11 +441,12 @@ def sessions_tree(rows,warnings):
         ctx=r.get('context') or {}
         used,window=ctx.get('usedTokens'),ctx.get('windowTokens')
         ctx=dict(used=used,window=window,**({'estimated':True} if ctx.get('estimated') else {})) if isinstance(used,(int,float)) and used>=0 and isinstance(window,(int,float)) and window>0 else None
-        out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=max(x['last'] for x in items),count=sum(x['count'] for x in items),logs=logs[:24],rounds=[summary(x) for x in reversed(items[-16:])],tasks=r.get('tasks',[]),progress=r.get('progress') or {},total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
+        out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if src=="Orca" or r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=max(x['last'] for x in items),count=sum(x['count'] for x in items),logs=logs[:24],rounds=[summary(x) for x in reversed(items[-16:])],tasks=r.get('tasks',[]),progress=r.get('progress') or {},total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
         if 'nativeUnread' in r:out[k]['nativeUnread']=r['nativeUnread']
         if out[k]['failed']:
             out[k]['failedAt']=max(x['start'] for x in items if x['status']=='failed')
         if r['status']=='running':
+            if src=='Orca':out[k]['_turn']=r['id']
             started=r.get('turnStart',r['start'])
             if isinstance(started,(int,float)) and started>0:out[k]['turnStart']=started
         fallback=branches.get(tid) if src in ("Orca","Codex") else None
@@ -394,10 +482,31 @@ def serve():
         with output_lock:
             print(line,flush=True)
 
+    targets={}
+    def latest(current):
+        try:
+            if not current:return {}
+            db=Path(os.environ.get('ORCA_USER_DATA_PATH') or dsh.orca_base())/'agent-session-domain.db'
+            with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.08)) as d:
+                d.execute("begin")
+                return live_previews(d,current,streams)
+        except (sqlite3.Error,ValueError,TypeError,AttributeError,KeyError):
+            return {}
+
+    def previews(seq):
+        result=latest(targets)
+        try:result['@focus']=dsh.active()
+        except Exception:pass
+        respond(seq,result)
+
     def snapshot(seq):
-        nonlocal available
+        nonlocal available,targets
         try:
             data=tree()
+            targets={n['id']:n.pop('_turn') for n in data['nodes'] if '_turn' in n}
+            fresh=latest(targets)
+            for node in data['nodes']:
+                if node['id'] in fresh:node['preview']=fresh[node['id']]
             navigation.annotate(data['nodes'])
             available={n['id']:n for n in data['nodes'] if n.get('canOpen') or n['source']=='Orca'}
             if len(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode())>930000:
@@ -420,11 +529,14 @@ def serve():
         except Exception:
             respond(seq,dict(opened=False,cancelled=event.is_set()))
 
-    with ThreadPoolExecutor(1) as reader, ThreadPoolExecutor(1) as navigator:
+    with ThreadPoolExecutor(1) as reader, ThreadPoolExecutor(1) as navigator, ThreadPoolExecutor(2) as pool:
+        streams=Streams(pool)
         navigator.submit(navigation.warm)
         for line in sys.stdin:
             seq,key,prepare=json.loads(line)
-            if key is None:
+            if key is None and prepare=='previews':
+                reader.submit(previews,seq)
+            elif key is None:
                 reader.submit(snapshot,seq)
             else:
                 cancel.set()

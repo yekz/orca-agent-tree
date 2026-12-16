@@ -30,7 +30,7 @@ Install Agent Tree from Plugins, review the trusted worker access and open the t
 
 On upgrade, review the new grants. Agent Tree uses `workspace:read` and `agent:read` to list workspaces and terminal agents. It uses `workspace:write` to switch workspaces or focus an existing terminal. It neither reads terminal screens nor sends commands.
 
-Running sessions show elapsed turn time at the right edge. New preview text fades in character by character unless reduced motion is enabled. OpenCode issues follow native read status when available. Other issues can be marked as read individually.
+Running sessions show elapsed turn time at the right edge. While a turn runs, the panel shares available space among recent Markdown messages from that turn. New text fades in character by character unless reduced motion is enabled. The highlighted row follows Orca’s active chat. Opening execution details leaves that highlight in place. OpenCode issues follow native read status when available. Other issues can be marked as read individually.
 
 ### Data coverage
 
@@ -43,7 +43,7 @@ Running sessions show elapsed turn time at the right edge. New preview text fade
 If the directory has not indexed the tag yet, use the Git install command below. Review the requested access before approving. The worker needs a trusted Python executable on the Orca host. Restart Orca after changing PATH.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.3
+orca plugin install yekz/orca-agent-tree@v1.0.4
 ```
 
 ## Execution details
@@ -56,6 +56,6 @@ Use the settings button beside Refresh to choose which fields appear on each row
 ![Task tree](media/tasks.png)
 ![Execution details](media/details.png)
 
-> Reads local records every four seconds without uploading data. Check for conversation excerpts before sharing your screen.
+> Full snapshots refresh every four seconds. Active Orca previews check for changes every 300 ms and can use the local Orca CLI to read in-progress chat text. Actual latency depends on the host. Check for conversation excerpts before sharing your screen.
 
 [Add a harness → PR](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE) · [Icons](NOTICE.md)

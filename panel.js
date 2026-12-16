@@ -1,3 +1,4 @@
+import { lexer } from './marked.js'
 import { languages } from './languages.js'
 const hostLang=String(window.orca?.locale||navigator.language).toLowerCase().split(/[-_]/)[0]
 let preference=''
@@ -23,7 +24,7 @@ const expandedTeams=new Set()
 const apps={'Orca':'orca','OpenCode':'opencode','DSH':'dsh','Codex Desktop':'codex'}
 function appHeading(h){
  const name=apps[h]
- return (name?'<img class="appIcon" src="icons/app-'+name+'.png" alt="">':'')+esc(h)
+ return '<span class="appHeading">'+(name?'<img class="appIcon" src="icons/app-'+name+'.png" alt="">':'')+'<span>'+esc(h)+'</span></span>'
 }
 function visibleKids(n){
  if(mode===2)return n.kids.filter(k=>k.issue||k.past)
@@ -210,9 +211,11 @@ function trackChanges(next){
  for(const key of waiting)if(!keys.has(key))waiting.delete(key)
  for(const n of next.nodes){
   const before=previous.get(n.id)
-  if(before&&n.status==='running'&&n.preview&&n.preview!==before.preview)changed.set(n.id,before.preview||'')
+
   if(['running','blocked','waiting'].includes(n.status))waiting.delete(n.id)
   else if((before?.active||previousLive.has(n.id))&&['completed','failed','interrupted','idle'].includes(n.status))waiting.add(n.id)
+  if(before&&waiting.has(n.id)&&!n.preview)n.preview=before.preview
+  if(before&&n.preview&&n.preview!==before.preview)changed.set(n.id,before.preview||'')
  }
  return changed
 }
@@ -273,17 +276,130 @@ async function openSession(id){
   }
  }
 }
-const graphemes=new Intl.Segmenter(undefined,{granularity:'grapheme'})
-function previewHtml(text,previous){
- if(previous===undefined||matchMedia('(prefers-reduced-motion: reduce)').matches)return esc(text)
- const chars=Array.from(graphemes.segment(text),part=>part.segment)
- const old=Array.from(graphemes.segment(previous),part=>part.segment)
- let start=0
- while(start<chars.length&&chars[start]===old[start])start++
- const delay=Math.min(36,1100/Math.max(1,chars.length-start-1))
- const prefix=esc(chars.slice(0,start).join(''))
- return prefix+chars.slice(start).map((c,i)=>'<span style="animation-delay:'+Math.round(i*delay)+'ms">'+esc(c)+'</span>').join('')
+// Only allow markup generated here. No raw HTML, remote resources or navigation.
+function markdown(text){
+ const render=tokens=>tokens.map(item).join('')
+ const cell=c=>render(c.tokens)
+ function item(t){
+  const body=()=>t.tokens?render(t.tokens):esc(t.text||'')
+  switch(t.type){
+   case 'space':return ''
+   case 'heading':return '<div class="heading">'+body()+'</div>'
+   case 'paragraph':return '<div>'+body()+'</div>'
+   case 'strong':return '<strong>'+body()+'</strong>'
+   case 'em':return '<em>'+body()+'</em>'
+   case 'del':return '<del>'+body()+'</del>'
+   case 'br':return '<br>'
+   case 'code':return '<pre><code>'+esc(t.text)+'</code></pre>'
+   case 'codespan':return '<code>'+esc(t.text)+'</code>'
+   case 'blockquote':return '<blockquote>'+body()+'</blockquote>'
+   case 'hr':return '<hr>'
+   case 'list':{
+    const tag=t.ordered?'ol':'ul'
+    return '<'+tag+'>'+t.items.map(i=>'<li>'+(i.task?(i.checked?'☑ ':'☐ '):'')+render(i.tokens)+'</li>').join('')+'</'+tag+'>'
+   }
+   case 'table':return '<table><thead><tr>'+t.header.map(c=>'<th>'+cell(c)+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(r=>'<tr>'+r.map(c=>'<td>'+cell(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+   case 'checkbox':return ''
+   default:return body()
+  }
+ }
+ try{return render(lexer(text,{gfm:true,breaks:true}))}catch{return esc(text)}
 }
+const graphemes=new Intl.Segmenter(undefined,{granularity:'grapheme'})
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function previewHtml(text,previous){
+ if(!text)return ''
+ const html='<div class="copy">'+markdown(text)+'</div>'
+ if(previous===undefined||reduceMotion.matches)return html
+ const shell=document.createElement('div')
+ shell.innerHTML=markdown(previous)
+ const old=shell.textContent
+ shell.innerHTML=html
+ const current=shell.textContent
+ let start=0
+ while(start<current.length&&current[start]===old[start])start++
+ if(current.startsWith('…')){
+  for(let n=Math.min(old.length,current.length-1);n>0;n--){
+   if(old.endsWith(current.slice(1,n+1))){start=n+1;break}
+  }
+ }
+ // Bound DOM work on long pastes. Never split a grapheme or animate Markdown syntax.
+ start=Math.max(start,current.length-200)
+ const walker=document.createTreeWalker(shell,NodeFilter.SHOW_TEXT)
+ const nodes=[]
+ let offset=0
+ for(let node;node=walker.nextNode();){
+  if(offset+node.length>start)nodes.push([node,offset])
+  offset+=node.length
+ }
+ const delay=Math.min(7,120/Math.max(1,current.length-start-1))
+ let index=0
+ for(const [node,base] of nodes){
+  const fragment=document.createDocumentFragment()
+  let prefix=''
+  for(const part of graphemes.segment(node.data)){
+   if(base+part.index<start){prefix+=part.segment;continue}
+   if(prefix){fragment.append(prefix);prefix=''}
+   const span=document.createElement('span')
+   span.className='reveal'
+   span.style.animationDelay=Math.round(index++*delay)+'ms'
+   span.textContent=part.segment
+   fragment.append(span)
+  }
+  if(prefix)fragment.append(prefix)
+  node.replaceWith(fragment)
+ }
+ return shell.innerHTML
+}
+
+function previewHeights(){
+ const heights=new Map()
+ for(const el of tree.querySelectorAll('[data-preview]')){
+  if(el.getClientRects().length)heights.set(el.dataset.preview,el.getBoundingClientRect().height)
+ }
+ return heights
+}
+function fitPreviews(previous){
+ const items=[]
+ for(const el of tree.querySelectorAll('.preview:not(:empty)')){
+  if(!el.getClientRects().length)continue
+  const height=el.getBoundingClientRect().height
+  const needed=Math.ceil(el.firstElementChild.getBoundingClientRect().height)
+  items.push({el,height,needed})
+ }
+ if(!items.length)return
+ const bottom=tree.lastElementChild.getBoundingClientRect().bottom-tree.getBoundingClientRect().top+tree.scrollTop
+ const line=parseFloat(getComputedStyle(items[0].el).lineHeight)
+ let room=Math.floor(tree.clientHeight-bottom-parseFloat(getComputedStyle(tree).paddingBottom)+items.reduce((a,b)=>a+b.height,0))
+ // Share spare space equally, redistributing the unused share of shorter messages.
+ const replacing=items.some(({el,height,needed})=>needed+1<(previous?.get(el.dataset.preview)??height))
+ items.sort((a,b)=>a.needed-b.needed)
+ for(const [i,item] of items.entries()){
+  const {el,height,needed}=item
+  const share=room/(items.length-i)
+  const target=Math.min(needed,Math.max(Math.ceil(line),Math.floor(share/line)*line))
+  room-=target
+  const from=previous?previous.get(el.dataset.preview)??0:el.style.height?height:0
+  if(!previous&&Math.abs(parseFloat(el.style.height)-target)<.5)continue
+  for(const animation of el.getAnimations())animation.cancel()
+  el.style.height=target+'px'
+  if(!reduceMotion.matches&&from>0&&Math.abs(from-target)>1){
+   const shrink=target<from
+   el.animate([{height:from+'px'},{height:target+'px'}],{
+    duration:replacing||shrink?290:230,delay:replacing?360:0,
+    easing:'cubic-bezier(.22,.68,.28,1)',fill:'backwards'
+   })
+  }
+ }
+}
+let frame=0
+function scheduleFit(){
+ if(!frame)frame=requestAnimationFrame(()=>{frame=0;fitPreviews()})
+}
+new ResizeObserver(scheduleFit).observe(tree)
+tree.addEventListener('toggle',scheduleFit,true)
+document.fonts.ready.then(scheduleFit)
+
 function draw(changed){
  if(!data)return
  const q=$('#query').value.trim().toLowerCase(),all=data.nodes,map=new Map(all.map(n=>[n.id,n]))
@@ -315,10 +431,10 @@ function draw(changed){
   const agent=modelBadge(n)
   const name=(n.terminal?'<span class="termMark">&gt;_ '+esc(n.agent)+'</span> ':'')+esc(n.title)
   const marker='<span class="marker">'+indicator(status)+'</span>'
-  let out='<div class="row '+(n.parent?'agent ':'')+(n.id===selected?'selected':'')+outcomeClass(n)+'">'+marker+'<button class="pick" data-id="'+esc(n.id)+'" title="'+esc(n.title)+' · '+esc(note)+' · '+esc(n.model||L.unknownModel)+'"><span class="title">'+name+'</span>'+agent+'</button>'+issueButton(n)+launchButton(n)+'</div>'
+  let out='<div class="row '+(n.parent?'agent ':'')+(n.id===data.focus?'selected':'')+outcomeClass(n)+'">'+marker+'<button class="pick" data-id="'+esc(n.id)+'" title="'+esc(n.title)+' · '+esc(note)+' · '+esc(n.model||L.unknownModel)+'"><span class="title">'+name+'</span>'+agent+'</button>'+issueButton(n)+launchButton(n)+'</div>'
   out+=progressRow(n)
   if(shown.length)out+='<div class="stack agents">'+shown.map(row).join('')+'</div>'
-  if(n.status==='running'&&n.preview)out+='<div class="preview">'+previewHtml(n.preview,changed?.get(n.id))+'</div>'
+  if(n.status==='running'||(n.preview&&waiting.has(n.id)))out+='<div class="preview" data-preview="'+esc(n.id)+'">'+previewHtml(n.preview||'',changed?.get(n.id))+'</div>'
   return out
  }
  const buckets=new Map()
@@ -346,7 +462,9 @@ function draw(changed){
   }
   html+=group(h,'harness',appHeading(h),content,live||!!q||!!mode||h==='Orca'||h==='DSH')
  }
- tree.innerHTML=html||'<p class="hint">'+(mode===1&&!q?L.empty:L.noMatch)+'</p>'
+ const heights=previewHeights()
+ tree.innerHTML=html?html+'<div aria-hidden="true"></div>':'<p class="hint">'+(mode===1&&!q?L.empty:L.noMatch)+'</p>'
+ fitPreviews(heights)
  tree.scrollTop=prev
  if(anchor){
   const same=Array.from(tree.querySelectorAll('.pick')).find(el=>el.dataset.id===anchor.dataset.id)
@@ -361,7 +479,6 @@ function draw(changed){
  if(!visible.includes(root)&&!(info.hidden===false&&picked&&picked.id===reviewed))picked=visible[0]
  if(picked&&selected!==picked.id){
   selected=picked.id
-  for(const b of tree.querySelectorAll('.pick'))b.parentElement.classList.toggle('selected',b.dataset.id===selected)
  }
  show(picked)
 }
@@ -452,6 +569,35 @@ function syncAge(){
   new Intl.RelativeTimeFormat(locale,{numeric:'auto'}).format(count===0?0:-count,unit)
  $('#sync').textContent=L.synced+' '+age
  $('#sync').title=stamp(lastSync)
+}
+let polling=false
+async function pollPreviews(){
+ if(polling||busy||document.hidden||!data)return
+ const current=data
+ const running=new Map(current.nodes.filter(n=>n.source==='Orca'&&!n.terminal&&n.status==='running').map(n=>[n.id,n]))
+ if(!running.size)return
+ polling=true
+ try{
+  const result=await window.orca.plugin.request('previews',{}, {timeoutMs:2000})
+  if(busy||current!==data||!result)return
+  if(Object.hasOwn(result,'@focus')&&result['@focus']!==current.focus){
+   current.focus=result['@focus']
+   for(const b of tree.querySelectorAll('.pick'))b.parentElement.classList.toggle('selected',b.dataset.id===current.focus)
+   renderCurrent(current.nodes.find(n=>n.id===current.focus))
+  }
+  let updated=false
+  for(const el of tree.querySelectorAll('[data-preview]')){
+   const n=running.get(el.dataset.preview)
+   if(!n)continue
+   const text=result[n.id]
+   if(typeof text!=='string'||!text||text===n.preview)continue
+   el.innerHTML=previewHtml(text,n.preview||'')
+   n.preview=text
+   updated=true
+  }
+  if(updated)fitPreviews()
+ }catch{/* The regular snapshot also refreshes previews. */}
+ finally{polling=false}
 }
 async function sync(){
  if(busy)return
@@ -656,4 +802,4 @@ picker.onchange=()=>{
  L=languages[locale]
  translate();draw();sync()
 }
-translate();sync();setInterval(sync,4000);setInterval(()=>{syncAge();updateTimers()},1000)
+translate();sync();setInterval(sync,4000);setInterval(pollPreviews,300);setInterval(()=>{syncAge();updateTimers()},1000)
