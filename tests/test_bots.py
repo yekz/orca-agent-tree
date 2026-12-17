@@ -35,3 +35,4 @@ class BotTests(unittest.TestCase):
             self.assertEqual(n["botAsk"]["name"],"#3 test")
             self.assertCountEqual([r["state"] for r in n["progress"]["trees"][0]["rows"]],
                                   ["pending","running","waiting","attention","completed","cancelled"])
+            self.assertCountEqual([r["number"] for r in n["progress"]["trees"][0]["rows"]], range(6))

@@ -51,7 +51,7 @@ Running sessions show elapsed turn time at the right edge. While a turn runs, th
 If the directory has not indexed the tag yet, use the Git install command below. Review the requested access before approving. The worker needs a trusted Python executable on the Orca host. Restart Orca after changing PATH.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.3.0
+orca plugin install yekz/orca-agent-tree@v1.3.1
 ```
 
 ## Execution details

@@ -1160,7 +1160,8 @@ function metrics(n,which){
 }
 function segments(rows){
  if(!rows.length)return ''
- return '<span class="segments '+(rows.length>14?'continuous':'')+'">'+rows.map(t=>{
+ const ordered=rows.some(t=>Number.isFinite(t.number))?[...rows].sort((a,b)=>(a.number??Infinity)-(b.number??Infinity)):rows
+ return '<span class="segments '+(ordered.length>14?'continuous':'')+'">'+ordered.map(t=>{
   const width=t.state==='pending'?0:Math.min(1,Math.max(0,t.progress||1))*100
   return '<span class="track" style="flex-grow:'+Number(t.weight||1)+'" title="'+esc(t.title+' · '+taskNames()[t.state])+'"><i class="color-'+t.state+'" style="width:'+width+'%"></i></span>'
  }).join('')+'</span>'

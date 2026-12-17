@@ -42,6 +42,20 @@ test('subagent preview falls back to reasoning when no assistant reply exists',(
  const row=panel.slice(panel.indexOf('const progress=progressRow(n)'),panel.indexOf('const buckets=new Map()'))
  assert.match(row,/rounds\[0\]\?\.reasoning/)
 })
+test('progress segments run in task number order left to right',()=>{
+ const body=panel.slice(panel.indexOf('const taskNames='),panel.indexOf('function progressRow('))
+ const render=rows=>runInNewContext(body+';segments(rows)',{
+  rows,esc:x=>String(x??''),L:languages.zh,
+  taskNames:()=>({completed:'已完成',pending:'待处理',cancelled:'已取消'})
+ })
+ const html=render([{title:'#3 c',state:'completed',progress:1,number:3},{title:'#1 a',state:'cancelled',number:1},{title:'#2 b',state:'pending',number:2}])
+ assert.ok(html.indexOf('#1 a')<html.indexOf('#2 b')&&html.indexOf('#2 b')<html.indexOf('#3 c'),html)
+ assert.match(html,/<i class="color-cancelled" style="width:100%">/)
+ assert.match(html,/<i class="color-pending" style="width:0%">/)
+ const plain=render([{title:'x',state:'completed',progress:1},{title:'y',state:'completed',progress:1}])
+ assert.ok(plain.indexOf('title="x ')<plain.indexOf('title="y '))
+})
+
 test('current session collapses like execution details and remembers state',()=>{
  assert.match(panel,/localStorage\.getItem\('currentOpen'\)/)
  assert.match(panel,/localStorage\.setItem\('currentOpen'/)

@@ -137,7 +137,7 @@ def items(data, base, clean):
                         overflow[state] = overflow.get(state,0)+1
                         continue
                     text = '#'+str(number)+' '+clean(title)[:140]
-                    rows.append(dict(title=text,state=state,level=0,group=False))
+                    rows.append(dict(title=text,state=state,level=0,group=False,number=number))
                     if state == 'attention' and 'botAsk' not in node:
                         node['botAsk'] = dict(kind='attention',name=text,time=updated)
                 for state,count in overflow.items():

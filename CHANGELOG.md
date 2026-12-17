@@ -1,3 +1,7 @@
+# 1.3.1
+
+- Draw the task progress bar from the lowest task number to the highest (`#1` on the left), so completed earlier tasks sit on the left and a running or pending later task sits on the right. The task list in the dialog still shows the newest task first.
+
 # 1.3.0
 
 - Add Antigravity Desktop, Trae CLI 2.0 and Qoder CLI / Qoder CN session sources, translated in all 15 languages and documented with their data limits. Antigravity rows open or focus the installed app.
