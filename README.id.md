@@ -27,7 +27,7 @@ Pantau sesi AI lokal, subagen, dan pohon tugas per proyek di bilah sisi Orca.
 Tambahkan Python 3.10 atau lebih baru ke PATH. Pasang Agent Tree dari menu plugin, tinjau izin proses dan buka ikon pohon.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.6
+orca plugin install yekz/orca-agent-tree@v1.1.0
 ```
 
 ## Detail eksekusi

@@ -1,3 +1,5 @@
+import { monitor, attention } from './monitor.js'
+const metricsStore=monitor({getItem:k=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v)})
 import { lexer } from './marked.js'
 import { languages } from './languages.js'
 const hostLang=String(window.orca?.locale||navigator.language).toLowerCase().split(/[-_]/)[0]
@@ -13,7 +15,7 @@ const $=s=>document.querySelector(s), tree=$('#tree'), info=$('#info')
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const clock=t=>new Date(t).toTimeString().slice(0,8)
 const stamp=t=>new Date(t).toLocaleString(locale,{hour12:false})
-const labels=()=>({blocked:L.blocked,waiting:L.pending,completed:L.done,running:L.running,failed:L.failed,interrupted:L.interrupted,unknown:L.unknown,idle:L.idle})
+const labels=()=>({blocked:L.blocked,waiting:L.input,completed:L.done,running:L.running,failed:L.failed,interrupted:L.interrupted,unknown:L.unknown,idle:L.idle})
 const state=s=>labels()[s]||s
 let data,mode=1,selected,openMap={},busy=false,lastSelected,collapsed=false
 try{openMap=JSON.parse(localStorage.getItem('expanded')||'{}');selected=localStorage.getItem('picked')}catch{}
@@ -35,25 +37,116 @@ function indicator(status){
  const label=esc(state(status))
  return '<i role="img" aria-label="'+label+'" title="'+label+'" class="dot '+esc(status)+'"></i>'
 }
+function markChanges(result){
+ if(!data||result.cached)return
+ const previous=new Map(data.nodes.map(n=>[n.id,n]))
+ for(const n of result.nodes){
+  const old=previous.get(n.id)
+  if(!old)n.motion='arrive'
+  else if(old.status!==n.status)n.motion='change-'+n.status
+  else if(n.steps>old.steps||n.count>old.count)n.motion='advance'
+ }
+}
+function signals(n){
+ if(n.status!=='running')return {}
+ const {bins,quiet,repeated,drop,delta}=metricsStore.describe(n,data.time)
+ n.delta=delta
+ const max=Math.max(...bins,1)
+ const hint=L.activity+' · 120s · '+n.logs.filter(l=>data.time-l.time<120000).length+' '+L.calls
+ const activity=n.terminal&&!n.logs.length?'':'<span class="pulse" role="img" aria-label="'+esc(hint)+'" title="'+esc(hint)+'">'+
+  bins.map(v=>'<i style="height:'+(v?3+Math.round(11*v/max):1)+'px"></i>').join('')+'</span>'
+ const warnings=[]
+ if(repeated&&limits.repeat)warnings.push(L.repeat+' ×3')
+ if(quiet>=limits.idle*60000&&limits.idle)warnings.push(L.idle+' '+Math.floor(quiet/60000)+' '+L.minutes)
+ if(drop&&limits.speed)warnings.push(Math.round(drop)+' → '+n.tps.toFixed(1)+' tok/s')
+ if(n.context?.window>0&&limits.context&&n.context.used/n.context.window*100>=limits.context)warnings.push(L.context+' '+Math.round(n.context.used/n.context.window*100)+'%')
+ const text=esc(warnings.join(' · '))
+ return {activity,alerts:text?'<span class="signal" title="'+text+'" aria-label="'+text+'">⚠</span>':''}
+}
+const initialLimits={idle:3,context:90,speed:true,repeat:true}
+const limits={...initialLimits}
+function limitSettings(){
+ const root=$('#limits')
+ root.replaceChildren()
+ for(const [key,label,max] of [['idle',L.idle+' · '+L.minutes,120],['context',L.context+' %',100],['speed',L.speed+' ↓ 75%'],['repeat',L.repeat+' ×3']]){
+  const row=document.createElement('label'),box=document.createElement('input')
+  box.type='checkbox';box.checked=!!limits[key]
+  row.append(box,label)
+  const value=document.createElement('input')
+  if(max){
+   value.type='number';value.min=1;value.max=max;value.value=limits[key]||initialLimits[key]
+   value.disabled=!box.checked
+   row.append(value)
+  }
+  box.onchange=value.onchange=()=>{
+   value.disabled=!box.checked
+   if(max)value.value=Math.min(max,Math.max(1,Math.round(+value.value)))
+   limits[key]=box.checked?(max?+value.value:true):false
+   try{localStorage.setItem('limits',JSON.stringify(limits))}catch{}
+   draw()
+  }
+  root.append(row)
+ }
+}
+try{Object.assign(limits,JSON.parse(localStorage.getItem('limits')||'{}'))}catch{}
+function attentionList(nodes){
+ const rows=[]
+ for(const n of nodes){
+  const a=attention(n)
+  if(!a)continue
+  const note=(a.kind==='blocked'?L.blocked:L.input)+(a.name?' · '+a.name:'')
+  rows.push('<button class="line" data-attend="'+esc(n.id)+'" data-jump="'+!!n.canOpen+'"><span class="title">'+esc(n.title)+'</span><span>'+esc(note)+'</span>'+
+   (Number.isFinite(a.time)&&a.time>0?'<time data-start="'+a.time+'">'+elapsedText(a.time)+'</time>':'')+'</button>')
+ }
+ return rows.length?'<section class="attention"><b>'+L.attention+' · '+rows.length+'</b>'+rows.join('')+'</section>':''
+}
+const daily=$('#daily'),report=$('#report')
+daily.onclick=()=>{
+ report.hidden=!report.hidden
+ daily.ariaExpanded=String(!report.hidden)
+ if(!report.hidden){closeQuota();renderReport()}
+}
+document.addEventListener('click',e=>{
+ if(!report.hidden&&!report.contains(e.target)&&!daily.contains(e.target))daily.click()
+})
+document.addEventListener('keydown',e=>{if(!report.hidden&&e.key==='Escape')daily.click()})
+function renderReport(){
+ const s=metricsStore.stats
+ daily.querySelector('span').textContent=L.today
+ if(report.hidden||!s)return
+ const duration=x=>elapsedText(Date.now()-x)
+ const scale=Math.max(1,...s.hours)
+ const chart='<div class="hours" dir="ltr">'+s.hours.map((x,h)=>'<i title="'+h+':00 · '+duration(x)+'" style="height:'+Math.max(1,30*x/scale)+'px"></i>').join('')+'</div>'
+ const bars=(rows,format)=>rows.slice().sort((a,b)=>b[1]-a[1]).slice(0,6).map(([key,x],i,list)=>
+  '<div class="line"><span class="title">'+esc(key)+'</span><meter max="'+list[0][1]+'" value="'+x+'"></meter><small>'+format(x)+'</small></div>').join('')
+ const tokens=s.models.reduce((total,row)=>total+row[1],0)
+ report.innerHTML='<div class="line"><b>'+L.today+'</b><small>'+L.since+' '+clock(s.since)+'</small></div>'+
+  '<p>'+L.done+' '+s.done+' · '+L.team+' +'+s.agents+' · '+s.calls+' '+L.calls+'</p>'+
+  '<div class="line">'+L.runtime+'<small>'+duration(s.ms)+'</small></div>'+chart+
+  '<div class="line hint" dir="ltr">00:00<small>24:00</small></div>'+bars(s.projects,duration)+
+  (tokens?'<p>Tokens · '+tokens.toLocaleString()+'</p>'+bars(s.models,x=>x.toLocaleString()):'')
+}
+
 function contextRing(n){
  if(n.context){
   const {used,window:cap}=n.context,pc=Math.min(100,Math.round(100*used/cap))
-  const desc=`${L.context} `+pc+'% · '+used.toLocaleString()+' / '+cap.toLocaleString()+' tokens'
+  const desc=`${L.context} `+pc+'% · '+used.toLocaleString()+' / '+cap.toLocaleString()+' tokens · '+Math.max(0,cap-used).toLocaleString()+' ↓'+(n.delta>0?' · +'+n.delta.toLocaleString():'')
   return '<span class="ctx '+(pc>=90?'danger':pc>=70?'caution':'')+'" title="'+desc+'" aria-label="'+desc+'"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="8" opacity=".25"/><circle cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="'+pc+' 100"/></svg>'+(n.context.estimated?'≈':'')+pc+'%</span>'
  }
  return ''
 }
-const defaultOrder=['branch','counts','speed','channel','icon','model','effort','context','elapsed']
+const defaultOrder=['activity','alerts','branch','counts','speed','channel','icon','model','effort','context','elapsed']
 let fieldKeys=[...defaultOrder]
 try{
  const saved=JSON.parse(localStorage.getItem('fieldOrder')||'[]')
- if(Array.isArray(saved))fieldKeys=[...new Set([...saved.filter(k=>defaultOrder.includes(k)),...defaultOrder])]
+ if(saved.length&&Array.isArray(saved))fieldKeys=[...new Set([...defaultOrder.filter(k=>!saved.includes(k)),...saved.filter(k=>defaultOrder.includes(k))])]
 }catch{}
 let hiddenFields=new Set()
 try{hiddenFields=new Set(JSON.parse(localStorage.getItem('hiddenFields')||'[]'))}catch{}
 const enabled=key=>!hiddenFields.has(key)
 const fields=$('#fields')
 function renderSettings(){
+ limitSettings()
  $('#orderHint').textContent=L.reorder
  $('#fieldTitle').textContent=L.fields
  $('#defaults').textContent=L.reset
@@ -86,7 +179,7 @@ $('#options').onchange=({target})=>{
  else hiddenFields.add(target.value)
  updateFields()
 }
-$('#defaults').onclick=()=>{fieldKeys=[...defaultOrder];hiddenFields.clear();renderSettings();updateFields()}
+$('#defaults').onclick=()=>{fieldKeys=[...defaultOrder];hiddenFields.clear();Object.assign(limits,initialLimits);try{localStorage.removeItem("limits")}catch{};renderSettings();updateFields()}
 const options=$('#options')
 let drag
 function commitOrder(){
@@ -187,7 +280,7 @@ function modelBadge(n){
  const effort=/^(default|none|off|minimal|low|medium|high|xhigh|extra[_-]?high|max|auto|adaptive|enabled|disabled|ultra|very[_-]?high|on)$/.test(level)?`<span class="effort" title="${L.effort} · `+level+'">'+effortLabel(level)+'</span>':''
  const elapsed=n.status==='running'&&Number.isFinite(n.turnStart)&&n.turnStart>0?
   '<time class="elapsed" dir="ltr" data-start="'+n.turnStart+'" title="'+esc(L.elapsed)+'">'+elapsedText(n.turnStart)+'</time>':''
- const columns={...secondary(n),elapsed,channel:prefix,icon,model:n.terminal&&!n.model?'':'<span class="modelName">'+esc(label)+'</span>',effort,context:contextRing(n)}
+ const columns={...signals(n),...secondary(n),elapsed,channel:prefix,icon,model:n.terminal&&!n.model?'':'<span class="modelName">'+esc(label)+'</span>',effort,context:contextRing(n)}
  const parts=fieldKeys.filter(enabled).map(key=>columns[key]).join('')
  return parts?'<small class="model" title="'+esc(full||L.unknownModel)+'">'+parts+'</small>':''
 
@@ -437,7 +530,7 @@ function draw(changed){
   const agent=modelBadge(n)
   const name=(n.terminal?'<span class="termMark">&gt;_ '+esc(n.agent)+'</span> ':'')+esc(n.title)
   const marker='<span class="marker">'+indicator(status)+'</span>'
-  let out='<div class="row '+(n.parent?'agent ':'')+(n.id===data.focus?'selected':'')+outcomeClass(n)+'">'+marker+'<button class="pick" data-id="'+esc(n.id)+'" title="'+esc(n.title)+' · '+esc(note)+' · '+esc(n.model||L.unknownModel)+'"><span class="title">'+name+'</span>'+agent+'</button>'+issueButton(n)+launchButton(n)+'</div>'
+  let out='<div class="row '+(n.motion||'')+' '+(n.parent?'agent ':'')+(n.id===data.focus?'selected':'')+outcomeClass(n)+'">'+marker+'<button class="pick" data-id="'+esc(n.id)+'" title="'+esc(n.title)+' · '+esc(note)+' · '+esc(n.model||L.unknownModel)+'"><span class="title">'+name+'</span>'+agent+'</button>'+issueButton(n)+launchButton(n)+'</div>'
   const progress=progressRow(n)
   if(shown.length){
    out+='<div class="branchStem">'+progress+'</div><div class="stack agents">'
@@ -462,7 +555,8 @@ function draw(changed){
  const anchor=prev>0&&Array.from(tree.querySelectorAll('.pick')).find(el=>el.getBoundingClientRect().bottom>top)
  const offset=anchor&&anchor.getBoundingClientRect().top
  const ranks=['Orca','DSH','OpenCode','Codex Desktop']
- let html=''
+ renderReport()
+ let html=mode===1?attentionList(all.filter(n=>n.hit)):''
  for(const [h,projects] of [...buckets].sort(([a],[b])=>ranks.indexOf(a)-ranks.indexOf(b))){
   let content='',live=false
   for(const [id,ns] of [...projects].sort(([a,x],[b,y])=>x[0].project.localeCompare(y[0].project,locale)||a.localeCompare(b))){
@@ -474,6 +568,7 @@ function draw(changed){
  }
  const heights=previewHeights()
  tree.innerHTML=html?html+'<div aria-hidden="true"></div>':'<p class="hint">'+(mode===1&&!q?L.empty:L.noMatch)+'</p>'
+ for(const n of all)delete n.motion
  fitPreviews(heights)
  tree.scrollTop=prev
  if(anchor){
@@ -515,10 +610,19 @@ function show(n){
   return '<details class="command" data-log="'+esc(key)+'" '+(opened.has(key)?'open':'')+'><summary class="line">'+line+'</summary><code>'+esc(l.command)+'</code></details>'
  }).join('')
  const extra=progressRow(n,true)+taskList(n.tasks,L.assignments)
- info.innerHTML='<div class="line"><b class="title" title="'+esc(n.title)+'">'+esc(n.title)+'</b><small>'+esc(state(n.status))+'</small></div><div class="hint">'+esc(n.model||n.source)+' · '+esc(n.count)+` ${L.calls} · `+stamp(n.last)+'</div>'+(n.status==='running'&&data.time-n.last>120000?`<p>${L.idle} &gt; 2 ${L.minutes}</p>`:'')+graph+extra+'<details class=history '+(expanded?'open':'')+'><summary>'+L.history+(n.total>1?'（'+esc(n.total)+` ${L.turns}）`:'')+'</summary>'+history+'</details>'+logs
+ info.innerHTML='<div class="line"><b class="title" title="'+esc(n.title)+'">'+esc(n.title)+'</b><small>'+esc(state(n.status))+'</small></div><div class="hint">'+esc(n.model||n.source)+' · '+esc(n.count)+` ${L.calls} · `+stamp(n.last)+'</div>'+(n.status==='running'&&enabled("alerts")&&limits.idle&&metricsStore.describe(n,data.time).quiet>=limits.idle*60000?`<p>${L.idle} ≥ ${limits.idle} ${L.minutes}</p>`:'')+graph+extra+'<details class=history '+(expanded?'open':'')+'><summary>'+L.history+(n.total>1?'（'+esc(n.total)+` ${L.turns}）`:'')+'</summary>'+history+'</details>'+logs
  if(info.dataset.id===n.id)info.querySelectorAll('.tasks').forEach((x,i)=>x.open=!!savedSections[i]);info.dataset.id=n.id;info.scrollTop=pos
 }
 let reviewed
+function settleRows(){
+ if(!mode||matchMedia('(prefers-reduced-motion: reduce)').matches)return draw()
+ const positions=new Map([...tree.querySelectorAll('.pick')].map(el=>[el.dataset.id,el.getBoundingClientRect().top]))
+ draw()
+ for(const el of tree.querySelectorAll('.pick')){
+  const dy=positions.get(el.dataset.id)-el.getBoundingClientRect().top
+  if(dy&&el.offsetWidth)el.parentElement.animate([{transform:'translateY('+Math.min(30,Math.max(-30,dy))+'px)',opacity:.65},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'})
+ }
+}
 function chooseSession(id,external=false,detailsOnly=false){
  const n=data?.nodes.find(node=>node.id===id)
  if(!n)return
@@ -531,10 +635,11 @@ function chooseSession(id,external=false,detailsOnly=false){
   $('#toggle').ariaExpanded='true'
   $('#toggle').textContent=L.details
  }
- save();draw()
+ save();reviewed?settleRows():draw()
 }
 tree.onclick=e=>{
  const btn=e.target.closest('button')
+ if(btn?.dataset.attend){chooseSession(btn.dataset.attend,btn.dataset.jump==='true');return}
  if(btn?.dataset.read){
   const n=data.nodes.find(x=>x.id===btn.dataset.read)
   if(!n?.ownIssue||typeof n.nativeUnread==='boolean')return
@@ -563,7 +668,7 @@ $('#fold').onclick=()=>{
 }
 $('nav').onclick=e=>{
  if(e.target.closest('#clearEnded')){
-  waiting.clear();saveTracked();reviewed=null;draw();return
+  waiting.clear();saveTracked();reviewed=null;settleRows();return
  }
  if(e.target.dataset.filter){reviewed=null;mode=+e.target.dataset.filter;filterChanged()}
 }
@@ -615,6 +720,7 @@ async function pollPreviews(){
    const text=result[n.id]
    if(typeof text!=='string'||!text||text===n.preview)continue
    el.innerHTML=previewHtml(text,n.preview||'')
+   metricsStore.output(n,Date.now())
    n.preview=text
    updated=true
   }
@@ -640,6 +746,8 @@ async function sync(initial=false){
   }
   result.warnings=result.warnings.map(localize)
   const changed=trackChanges(result)
+  metricsStore.observe(result)
+  markChanges(result)
   previousLive.clear();data=result;saveTracked();draw(changed)
   if(Date.now()>=noticeUntil)$('#notice').textContent=result.warnings.join(' · ')
   lastSync=data.time;syncAge()

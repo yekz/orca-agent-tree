@@ -1,3 +1,13 @@
+# 1.1.0
+
+- Find reported waits, blocked sessions and recognized input requests in **Needs you** on the Running tab.
+- See two minutes of recent activity in each running session's sparkline when space allows.
+- Configure inactivity and context thresholds, and toggle alerts for repeated command failures and throughput drops.
+- Open **Today** from the left edge of the footer to review observed completions, new subagents, tool calls, runtime by project and token deltas where available.
+- Follow state changes with subtle transitions that respect reduced motion. New labels are available in all 15 languages.
+
+Daily counters stay on this device and cover observed intervals only. The report stores project and model labels, with no chat text or commands. No new permissions.
+
 # 1.0.6
 
 - Show the centered connection indicator only if loading takes longer than 800 ms. Display the session tree as soon as data arrives.

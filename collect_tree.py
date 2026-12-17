@@ -14,7 +14,7 @@ def clean(s):
     s=re.sub(r'(?i)(?:bearer\s+|(?:token|password|secret|api[_-]?key|密码|密钥)\s*[:=：]\s*|sk-)\S+','[…]',str(s or ''))
     return re.sub(r'[A-Za-z0-9_/-]{55,}','…',s)[:500]
 def status(s):
-    return {'working':'running','completed':'completed','running':'running','failed':'failed','interrupted':'interrupted','cancelled':'interrupted','error':'failed'}.get(s,'unknown')
+    return {'waiting':'waiting','blocked':'blocked','awaiting_input':'waiting','awaiting_approval':'waiting','working':'running','completed':'completed','running':'running','failed':'failed','interrupted':'interrupted','cancelled':'interrupted','error':'failed'}.get(s,'unknown')
 
 def branch_at(workspace):
     """Read only a local worktree HEAD. Never run git or follow a remote gitdir."""

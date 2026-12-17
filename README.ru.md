@@ -27,7 +27,7 @@
 Добавьте Python 3.10 или новее в PATH. Установите Agent Tree в разделе плагинов, проверьте права процесса и откройте значок дерева.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.6
+orca plugin install yekz/orca-agent-tree@v1.1.0
 ```
 
 ## Подробности выполнения

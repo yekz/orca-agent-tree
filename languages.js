@@ -1,5 +1,12 @@
 export const languages = {
   "zh": {
+    "attention": "需要我",
+    "today": "今日战报",
+    "since": "本机观测自",
+    "runtime": "累计运行",
+    "alerts": "预警",
+    "repeat": "重复失败",
+    "input": "等待输入",
     "language": "简体中文",
     "sessions": "会话",
     "running": "执行中",
@@ -74,6 +81,13 @@ export const languages = {
     "noTab": "无法定位会话，请确认标签页已打开"
   },
   "en": {
+    "attention": "Needs you",
+    "today": "Today",
+    "since": "Observed since",
+    "runtime": "Agent time",
+    "alerts": "Alerts",
+    "repeat": "Repeated failures",
+    "input": "Waiting for input",
     "language": "English",
     "sessions": "Sessions",
     "running": "Running",
@@ -148,6 +162,13 @@ export const languages = {
     "noTab": "Could not locate the session. Check that its tab is open."
   },
   "ja": {
+    "attention": "要対応",
+    "today": "今日の集計",
+    "since": "観測開始",
+    "runtime": "累計稼働",
+    "alerts": "警告",
+    "repeat": "連続失敗",
+    "input": "入力待ち",
     "language": "日本語",
     "sessions": "セッション",
     "running": "実行中",
@@ -222,6 +243,13 @@ export const languages = {
     "noTab": "セッションが見つかりません。タブを確認してください"
   },
   "ko": {
+    "attention": "확인 필요",
+    "today": "오늘 요약",
+    "since": "관측 시작",
+    "runtime": "누적 실행 시간",
+    "alerts": "알림",
+    "repeat": "반복 실패",
+    "input": "입력 대기",
     "language": "한국어",
     "sessions": "세션",
     "running": "실행 중",
@@ -296,6 +324,13 @@ export const languages = {
     "noTab": "세션을 찾을 수 없습니다. 탭을 확인하세요"
   },
   "fr": {
+    "attention": "À traiter",
+    "today": "Aujourd’hui",
+    "since": "Suivi depuis",
+    "runtime": "Temps cumulé",
+    "alerts": "Alertes",
+    "repeat": "Échecs répétés",
+    "input": "En attente de saisie",
     "language": "Français",
     "sessions": "Sessions",
     "running": "En cours",
@@ -370,6 +405,13 @@ export const languages = {
     "noTab": "Session introuvable. Vérifiez son onglet."
   },
   "de": {
+    "attention": "Handlungsbedarf",
+    "today": "Heute",
+    "since": "Erfasst seit",
+    "runtime": "Laufzeit gesamt",
+    "alerts": "Warnungen",
+    "repeat": "Wiederholte Fehler",
+    "input": "Eingabe ausstehend",
     "language": "Deutsch",
     "sessions": "Sitzungen",
     "running": "Aktiv",
@@ -444,6 +486,13 @@ export const languages = {
     "noTab": "Sitzung nicht gefunden. Bitte Tab prüfen."
   },
   "es": {
+    "attention": "Requiere atención",
+    "today": "Hoy",
+    "since": "Desde",
+    "runtime": "Tiempo acumulado",
+    "alerts": "Alertas",
+    "repeat": "Fallos repetidos",
+    "input": "Esperando entrada",
     "language": "Español",
     "sessions": "Sesiones",
     "running": "En curso",
@@ -518,6 +567,13 @@ export const languages = {
     "noTab": "No se encontró la sesión. Comprueba la pestaña."
   },
   "pt": {
+    "attention": "Requer atenção",
+    "today": "Hoje",
+    "since": "Desde",
+    "runtime": "Tempo acumulado",
+    "alerts": "Alertas",
+    "repeat": "Falhas repetidas",
+    "input": "Aguardando entrada",
     "language": "Português",
     "sessions": "Sessões",
     "running": "Em curso",
@@ -592,6 +648,13 @@ export const languages = {
     "noTab": "Sessão não encontrada. Verifique a aba."
   },
   "ru": {
+    "attention": "Требует внимания",
+    "today": "Сегодня",
+    "since": "Наблюдение с",
+    "runtime": "Время агентов",
+    "alerts": "Оповещения",
+    "repeat": "Повторные сбои",
+    "input": "Ожидание ввода",
     "language": "Русский",
     "sessions": "Сеансы",
     "running": "Активные",
@@ -666,6 +729,13 @@ export const languages = {
     "noTab": "Сеанс не найден. Проверьте вкладку."
   },
   "tr": {
+    "attention": "İlgi gerekiyor",
+    "today": "Bugün",
+    "since": "Başlangıç",
+    "runtime": "Toplam süre",
+    "alerts": "Uyarılar",
+    "repeat": "Tekrarlanan hatalar",
+    "input": "Girdi bekleniyor",
     "language": "Türkçe",
     "sessions": "Oturumlar",
     "running": "Etkin",
@@ -740,6 +810,13 @@ export const languages = {
     "noTab": "Oturum bulunamadı. Sekmeyi kontrol edin."
   },
   "id": {
+    "attention": "Perlu perhatian",
+    "today": "Hari ini",
+    "since": "Dipantau sejak",
+    "runtime": "Durasi total",
+    "alerts": "Peringatan",
+    "repeat": "Kegagalan berulang",
+    "input": "Menunggu masukan",
     "language": "Bahasa Indonesia",
     "sessions": "Sesi",
     "running": "Aktif",
@@ -814,6 +891,13 @@ export const languages = {
     "noTab": "Sesi tidak ditemukan. Periksa tab."
   },
   "hi": {
+    "attention": "ध्यान दें",
+    "today": "आज",
+    "since": "निगरानी शुरू",
+    "runtime": "कुल समय",
+    "alerts": "चेतावनी",
+    "repeat": "बार-बार विफलता",
+    "input": "इनपुट की प्रतीक्षा",
     "language": "हिन्दी",
     "sessions": "सत्र",
     "running": "सक्रिय",
@@ -888,6 +972,13 @@ export const languages = {
     "noTab": "सत्र नहीं मिला। टैब जाँचें।"
   },
   "bn": {
+    "attention": "মনোযোগ প্রয়োজন",
+    "today": "আজ",
+    "since": "পর্যবেক্ষণ শুরু",
+    "runtime": "মোট সময়",
+    "alerts": "সতর্কতা",
+    "repeat": "বারবার ব্যর্থতা",
+    "input": "ইনপুটের অপেক্ষা",
     "language": "বাংলা",
     "sessions": "সেশন",
     "running": "চলমান",
@@ -962,6 +1053,13 @@ export const languages = {
     "noTab": "সেশন পাওয়া যায়নি। ট্যাব দেখুন।"
   },
   "ar": {
+    "attention": "يتطلب انتباهك",
+    "today": "اليوم",
+    "since": "الرصد منذ",
+    "runtime": "إجمالي الوقت",
+    "alerts": "تنبيهات",
+    "repeat": "فشل متكرر",
+    "input": "بانتظار الإدخال",
     "language": "العربية",
     "sessions": "الجلسات",
     "running": "نشطة",
@@ -1036,6 +1134,13 @@ export const languages = {
     "noTab": "تعذر العثور على الجلسة. تحقق من علامة التبويب"
   },
   "ur": {
+    "attention": "توجہ درکار",
+    "today": "آج",
+    "since": "مشاہدہ شروع",
+    "runtime": "کل وقت",
+    "alerts": "انتباہات",
+    "repeat": "مسلسل ناکامی",
+    "input": "ان پٹ کا انتظار",
     "language": "اردو",
     "sessions": "سیشن",
     "running": "فعال",

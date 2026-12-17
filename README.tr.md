@@ -27,7 +27,7 @@ Orca kenar çubuğunda yerel yapay zekâ oturumlarını, alt ajanları ve görev
 Python 3.10 veya üstünü PATH’e ekleyin. Eklentilerden Agent Tree’yi kurun, işlem izinlerini inceleyin ve ağaç simgesini açın.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.0.6
+orca plugin install yekz/orca-agent-tree@v1.1.0
 ```
 
 ## Yürütme ayrıntıları
