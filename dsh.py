@@ -6,6 +6,11 @@ from contextlib import closing
 D=Path(os.getenv('DSH_HOME') or Path.home()/'.dsh')
 cache={}
 
+def raw_id(node_id):
+    """Return the raw native id from a public DSH:dsh:<raw> node id."""
+    import dsh_bridge
+    return dsh_bridge.parse_node_id(node_id)
+
 def orca_base():
     import sys
     if sys.platform=="darwin":return Path.home()/"Library/Application Support/orca"
@@ -42,7 +47,9 @@ def quota():
     return dict(at=s['at'],total=s['totals'].get('credits') if s['totals'].get('hasCredits') else None,soon=s['totals'].get('expiringSoon') if s['totals'].get('hasExpiring') else None,groups=groups,windows=[{k:x.get(k) for k in ('label','percent','resetText')} for x in (s.get('goQuota') or {}).get('windows',[])])
 
 def read(f,clean):
+    import dsh_bridge
     sid=f.stem
+    if not dsh_bridge.valid_id(sid):return None
     st=f.stat()
     if sid in cache and cache[sid][0]==st.st_mtime_ns:return cache[sid][1]
     a=json.loads(f.read_text(encoding='utf-8-sig'))['record']
@@ -61,12 +68,14 @@ def read(f,clean):
     agent=val('agentTeam')
     tasks=[dict(title=clean(t.get('subject'))[:90],state=t.get('status','unknown'),owner=clean(t.get('ownerName'))[:40]) for t in agent.get('tasks',[])[:30]]
 
-    child=[(x['childId'],x.get('label')) for x in (val('subagentCatalog').get('head') or {}).get('values',[]) if x.get('childId')]
+    child=[(x['childId'],x.get('label')) for x in (val('subagentCatalog').get('head') or {}).get('values',[]) if dsh_bridge.valid_id(x.get('childId'))]
     pressure=val('contextPressure')
     used=pressure.get('projectedTokens')
     if used is None:used=pressure.get('pressureTokens')
     ctx=dict(usedTokens=used,windowTokens=pressure.get('contextWindow'))
-    row=dict(effort=model.get('reasoningEffort'),context=ctx,id='dsh:'+sid,source='DSH',parent=None,project=Path(cwd).name,workspace=cwd,title=clean(title)[:90],model=' / '.join(str(model.get(k)) for k in ('provider','model') if model.get(k)),status=status,start=ident.get('createdAt') or last,last=last,count=tl.get('toolCount') or 0,logs=[],preview=val('turnOutline').get('draft'),detail='DSH',tasks=tasks,progress=progress_data(val,clean),turnCount=stats.get('turns') or 1,child=child,sub=bool(sub))
+    boundary_parent=ident.get('parentSession')
+    parent_raw=boundary_parent if isinstance(boundary_parent,str) and boundary_parent!=sid else None
+    row=dict(effort=model.get('reasoningEffort'),context=ctx,id='dsh:'+sid,source='DSH',parent=None,parentRaw=parent_raw,project=Path(cwd).name,workspace=cwd,title=clean(title)[:90],model=' / '.join(str(model.get(k)) for k in ('provider','model') if model.get(k)),status=status,start=ident.get('createdAt') or last,last=last,count=tl.get('toolCount') or 0,logs=[],preview=val('turnOutline').get('draft'),detail='DSH',tasks=tasks,progress=progress_data(val,clean),turnCount=stats.get('turns') or 1,child=child,sub=bool(sub))
     row.update(turnStart=(tl.get('activity') or {}).get('open'), steps=stats.get('steps'), decodeTokens=stats.get('decodeTokens'),
                decodeMs=stats.get('decodeMs'), turnCount=stats.get('turns'),
                worktree=val('forgeWorktree').get('cwd') or cwd)
@@ -74,8 +83,9 @@ def read(f,clean):
     return row
 
 def sessions(clean):
+    import dsh_bridge
     base=D/'storages/session_projcache/sessions'
-    ids={f.name for f in (D/'sessions').glob('*/*') if f.is_dir()}
+    ids={f.name for f in (D/'sessions').glob('*/*') if f.is_dir() and dsh_bridge.valid_id(f.name)}
     rows={};errors=0
     for sid in ids:
         f=base/(sid+'.json')
@@ -88,5 +98,6 @@ def sessions(clean):
         for sid,label in n['child']:
             if sid in rows and rows[sid]!=n:
                 rows[sid]['parent']=n['id']
+                rows[sid]['parentRaw']=n['id'].split(':',1)[-1]
                 if label:rows[sid]['title']=clean(label)[:90]
     return [n for n in rows.values() if not n['sub'] or n['parent']],errors

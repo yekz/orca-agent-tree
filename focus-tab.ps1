@@ -39,7 +39,31 @@ function Select-RemoteChat($root,$spec) {
  }
  return 4
 }
+function Select-AntigravityConversation($spec) {
+ if($spec.conversation -notmatch '^[0-9a-f-]{36}$'){return 2}
+ $proc=Get-Process -Id $spec.pid -ErrorAction SilentlyContinue
+ if(!$proc -or $proc.ProcessName -ne 'Antigravity' -or !$proc.MainWindowHandle.ToInt64()){return 4}
+ $root=[System.Windows.Automation.AutomationElement]::FromHandle($proc.MainWindowHandle)
+ $value=[System.Windows.Automation.ValuePattern]::ValueProperty
+ $docs=[System.Windows.Automation.PropertyCondition]::new($type,[System.Windows.Automation.ControlType]::Document)
+ foreach($doc in $root.FindAll($deep,$docs)){
+  $url=[string]$doc.GetCurrentPropertyValue($value)
+  if($url -notmatch '^(http://127\.0\.0\.1:\d+)/'){continue}
+  $target=$Matches[1]+'/c/'+$spec.conversation
+  if(($url -split '[?#]')[0] -eq $target){return 5}
+  if($spec.probe){continue}
+  $links=[System.Windows.Automation.PropertyCondition]::new($type,[System.Windows.Automation.ControlType]::Hyperlink)
+  foreach($link in $doc.FindAll($deep,$links)){
+   if([string]$link.GetCurrentPropertyValue($value) -eq $target){
+    Invoke-OrcaControl $link
+    return 0
+   }
+  }
+ }
+ return 4
+}
 function Select-OrcaTarget($spec) {
+ if($spec.conversation){return Select-AntigravityConversation $spec}
  $windows=@(Get-Process Orca -ErrorAction SilentlyContinue | Where-Object {$_.MainWindowHandle -ne 0})
  if ($windows.Count -ne 1) {return 2}
  $root=[System.Windows.Automation.AutomationElement]::FromHandle($windows[0].MainWindowHandle)

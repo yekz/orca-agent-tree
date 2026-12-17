@@ -5,11 +5,12 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import dsh
+import dsh_bridge
 import bot_watch
-from activity import command_text
+from activity import command_text, record_thinking, record_worker_tool
 codex_home=Path(os.getenv("CODEX_HOME") or Path.home()/".codex").resolve()
 # Static registration only. Adapters must never be loaded from the monitored workspace.
-ADAPTERS = ("open_watch", "codex_watch")
+ADAPTERS = ("open_watch", "codex_watch", "antigravity_watch", "qoder_watch", "trae_watch")
 def now(): return int(time.time()*1000)
 def clean(s):
     s=re.sub(r'(?i)(?:bearer\s+|(?:token|password|secret|api[_-]?key|密码|密钥)\s*[:=：]\s*|sk-)\S+','[…]',str(s or ''))
@@ -179,13 +180,34 @@ def record_prompt(turn, item):
                           count=max(1,len(questions)) if body['kind']=='question' else 1)
 
 
+def latest_reasoning(db, session_id, turn_item_id):
+    """Return a redacted, bounded excerpt of the newest reasoning row."""
+    row=db.execute("""select payload_json from journal_items
+        where session_id=? and turn_item_id=? and hidden=0 and message_role='reasoning'
+        order by rowid desc limit 1""",(session_id,turn_item_id)).fetchone()
+    if not row:
+        return None
+    try:
+        item=json.loads(row[0])
+        blocks=(item.get('body') or {}).get('blocks') or []
+        text=' '.join(x.get('text','') for x in blocks
+                      if isinstance(x,dict) and x.get('type')=='text').strip()
+        if not text:
+            return None
+        snippet=excerpt({'preview':text})
+        return '…'+snippet[-499:] if len(snippet)>500 else snippet
+    except (ValueError,TypeError,AttributeError,KeyError):
+        return None
+
+
 def provider_owners(sessions):
     owners = {}
     for sid, session in sessions.items():
         for link in session.get('providerHandleChain') or []:
             h = link.get('handle') or {}
             provider = h.get('agent') or h.get('provider') or session.get('provider')
-            prefix = {'opencode':'OpenCode:', 'dsh':'DSH:dsh:', 'codex':'Codex:codex:'}.get(provider)
+            prefix = {'opencode':'OpenCode:', 'dsh':'DSH:dsh:', 'codex':'Codex:codex:',
+                      'trae':'Trae:trae:', 'qoder':'Qoder:qoder:', 'qoder-cn':'Qoder CN:qoder-cn:'}.get(provider)
             key = h.get('threadId') if provider == 'codex' else h.get('nativeId')
             if prefix and key:
                 owners[prefix+key] = 'Orca:'+sid
@@ -244,6 +266,18 @@ def orca(opened=frozenset(), owners=None):
                 parent,title,model,effort=link
                 turn.update(dispatchParent=parent,dispatchTitle=title,
                             model=turn['model'] or model,effort=turn['effort'] or effort)
+        # Orca workers communicate through orchestration mail, so many run with
+        # reasoning/tool rows but no assistant prose until the final report.
+        # Keep the newest reasoning excerpt per dispatched worker turn only.
+        for turn in turns.values():
+            if not turn.get('dispatchParent'):
+                continue
+            snippet=latest_reasoning(d,turn['sid'],turn['id'])
+            if snippet:
+                turn['reasoning']=snippet
+        for parent,count in d.execute("select turn_item_id,count(*) from journal_items where hidden=0 and message_role='reasoning' group by turn_item_id"):
+            if parent in turns:
+                record_thinking(turns[parent],count)
         for parent,payload in d.execute("select turn_item_id,payload_json from journal_items where hidden=0 and kind in ('question','approval') order by rowid"):
             if parent in turns:
                 record_prompt(turns[parent],json.loads(payload))
@@ -253,13 +287,20 @@ def orca(opened=frozenset(), owners=None):
             if key in by_user:
                 u=by_user[key]
                 desc=' '.join(x.get('text','') for x in json.loads(data)['body'].get('blocks',[]) if x.get('type')=='text')
+                if u.get('dispatchParent') and desc.startswith('You are working inside Orca, a multi-agent IDE. You are a dispatched worker.'):
+                    desc=''
                 u['detail']=clean(desc)
+                u['userText']=excerpt(dict(preview=desc))[:1500]
                 if desc:u['title']+=' · '+clean(' '.join(desc.split()))[:42]
             if not v:continue
             if tid and not key.startswith('orca:subagent'):v['thread']=tid
             if tid and not key.startswith('orca:subagent'):threads.setdefault('codex:'+tid,{})[parent]=v
             a=json.loads(data);b=a['body'];t=a.get('observedAt') or v['start']
             v['last']=max(t,v['last'])
+            if role=='user' and key!=v.get('uid') and v.get('paragraphs',0)<8:
+                text=' '.join(x.get('text','') for x in b.get('blocks',[]) if x.get('type')=='text')
+                if text.strip() and len(v.get('followups',[]))<8:
+                    v.setdefault('followups',[]).insert(0,(v.get('paragraphs',0),excerpt(dict(preview=text))[:1500]))
             if role=='assistant' and v.get('paragraphs',0)<8 and len(v.get('preview',''))<4096:
                 message=' '.join(x.get('text','') for x in b.get('blocks',[]) if x.get('type')=='text').strip()
                 if message and message!='Viewed image':
@@ -273,6 +314,7 @@ def orca(opened=frozenset(), owners=None):
                     commands.append((t,cmd,parent))
                     name='OpenCode · @assignments'
                 v['count']+=1
+                record_worker_tool(v,b)
                 if len(v['logs'])<40:v['logs'].append(dict(time=t,name=name,command=command_text(b.get('input')),state=b.get('state','unknown')))
             elif key.startswith('orca:subagent'):
                 for x in b.get('blocks',[]):
@@ -347,7 +389,9 @@ def tree():
     base = Path(os.getenv('ORCA_USER_DATA_PATH') or dsh.orca_base())
     bot_watch.attach(result, base)
     data = filter_closed(sessions_tree(result,warnings),opened)
-    return bot_watch.items(merge_providers(data,owners), base, clean)
+    data = bot_watch.items(merge_providers(data,owners), base, clean)
+    data['dshBridge'] = dsh_bridge.status(getattr(dsh,'D',None))
+    return data
 
 def excerpt(r):
     text=r.get('preview') or ''
@@ -470,7 +514,9 @@ def sessions_tree(rows,warnings):
     def label(v):
         return clean(' '.join(str(v or '').split()))[:100]
     def summary(r):
-        return dict(start=r['start'],last=r['last'],model=r['model'],status=r['status'],count=r['count'],detail=label(r['detail']))
+        extra=dict(userText=r.get('userText',''),followups=r.get('followups',[]),reply=excerpt(r)) if r.get('userText') or r.get('followups') else {}
+        if r.get('reasoning'):extra['reasoning']=r['reasoning']
+        return dict(start=r['start'],last=r['last'],model=r['model'],status=r['status'],count=r['count'],detail=label(r['detail']),**extra)
     goals={}
     goal_db=codex_home/'goals_1.sqlite'
     if goal_db.exists():
@@ -502,6 +548,17 @@ def sessions_tree(rows,warnings):
         used,window=ctx.get('usedTokens'),ctx.get('windowTokens')
         ctx=dict(used=used,window=window,**({'estimated':True} if ctx.get('estimated') else {})) if isinstance(used,(int,float)) and used>=0 and isinstance(window,(int,float)) and window>0 else None
         out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if src=="Orca" or r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=max(x['last'] for x in items),count=sum(x['count'] for x in items),logs=logs[:24],rounds=[summary(x) for x in reversed(items[-16:])],tasks=r.get('tasks',[]),progress=r.get('progress') or {},total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
+        if src=='DSH':
+            parent_key=r.get('parent')
+            raw=r.get('parentRaw')
+            if raw is None and isinstance(parent_key,str) and parent_key.startswith('dsh:'):
+                raw=parent_key[4:]
+            out[k]['parentRaw']=raw if dsh_bridge.valid_id(raw) else None
+        if src=='Orca' and r.get('userText'):out[k]['userText']=r['userText']
+        if r.get('workerActivity'):
+            out[k]['workerActivity']=r['workerActivity']
+        if r.get('messages'):
+            out[k]['messages']=[[role,excerpt(dict(preview=text))] for role,text in r['messages']]
         if 'nativeUnread' in r:out[k]['nativeUnread']=r['nativeUnread']
         if out[k]['failed']:
             out[k]['failedAt']=max(x['start'] for x in items if x['status']=='failed')
@@ -511,11 +568,15 @@ def sessions_tree(rows,warnings):
             if isinstance(started,(int,float)) and started>0:out[k]['turnStart']=started
         fallback=branches.get(tid) if src in ("Orca","Codex") else None
         if r.get('prompt'):out[k]['prompt']=r['prompt']
-        if src=='Orca' and r.get('provider') in ('opencode','dsh','codex','antigravity'):
-            engine = {'opencode':'OpenCode','dsh':'DSH','codex':'Codex','antigravity':'Antigravity'}[r['provider']]
+        engines = {'opencode':'OpenCode', 'dsh':'DSH', 'codex':'Codex', 'antigravity':'Antigravity',
+                   'trae':'Trae', 'qoder':'Qoder', 'qoder-cn':'Qoder CN'}
+        if src=='Orca' and r.get('provider') in engines:
+            engine = engines[r['provider']]
             out[k]['engine'] = engine
-            if engine in ('DSH','OpenCode') and r.get('nativeId'):
-                out[k]['mirror']=('DSH:dsh:' if engine=='DSH' else 'OpenCode:')+r['nativeId']
+            mirrors = {'DSH':'DSH:dsh:', 'OpenCode':'OpenCode:', 'Trae':'Trae:trae:',
+                       'Qoder':'Qoder:qoder:', 'Qoder CN':'Qoder CN:qoder-cn:'}
+            if engine in mirrors and r.get('nativeId'):
+                out[k]['mirror'] = mirrors[engine] + r['nativeId']
         if src=='Orca':
             out[k]['workspace']=label(r.get('spaceName') or out[k].get('branch') or '')
             out[k]['wid']=hashlib.sha1(str(r.get('spaceKey') or ws).encode()).hexdigest()[:14]
@@ -587,8 +648,16 @@ def serve():
             for node in data['nodes']:
                 if node['id'] in fresh.get('@reset',[]):node['preview']=''
                 elif node['id'] in fresh:node['preview']=fresh[node['id']]
-            navigation.annotate(data['nodes'])
+            data['dshBridge']=navigation.annotate(data['nodes'],dsh.D)
             available={n['id']:n for n in data['nodes'] if n.get('canOpen') or n['source']=='Orca'}
+            budget=180000
+            for node in data['nodes']:
+                for turn in node['rounds']:
+                    if 'reply' not in turn:continue
+                    size=len(json.dumps(turn,ensure_ascii=False).encode())
+                    if size<=budget:budget-=size
+                    else:
+                        for field in ('reply','followups','userText'):turn.pop(field,None)
             if len(json.dumps(data,ensure_ascii=False,separators=(',',':')).encode())>930000:
                 for n in data['nodes']:
                     n['logs']=n['logs'][:5]

@@ -195,6 +195,64 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(navigation.external(node),"opencode://session/ses_demo")
         self.assertIsNone(navigation.external(dict(node,id="OpenCode:ses_demo?x=1")))
         self.assertIsNone(navigation.external(dict(node,harness="Orca",source="Orca")))
+        sid="766089f1-d262-4a51-abbb-d1d1461ea71d"
+        self.assertEqual(navigation.external(dict(source="Qoder",id="Qoder:qoder:"+sid)),
+                         "qoder://chat/open?sessionId="+sid)
+        self.assertEqual(navigation.external(dict(source="Qoder CN",id="Qoder CN:qoder-cn:"+sid)),
+                         "qoder-cn://chat/open?sessionId="+sid)
+        self.assertIsNone(navigation.external(dict(source="Qoder CN",id="Qoder CN:qoder-cn:not-a-uuid")))
+        self.assertIsNone(navigation.external(dict(source="Trae",id="Trae:trae:"+sid)))
+
+    def test_qoder_links_need_registered_scheme_and_trae_needs_cli(self):
+        import navigation
+        sid="766089f1-d262-4a51-abbb-d1d1461ea71d"
+        nodes=[dict(source="Qoder",id="Qoder:qoder:"+sid),
+               dict(source="Qoder CN",id="Qoder CN:qoder-cn:"+sid),
+               dict(source="Trae",id="Trae:trae:"+sid)]
+        with patch.object(navigation,"registered",return_value=False), \
+             patch.object(navigation,"trae_cli",return_value=None):
+            navigation.annotate(nodes)
+        self.assertEqual([n.get("canOpen") for n in nodes],[None,None,None])
+        with patch.object(navigation,"registered",return_value=True), \
+             patch.object(navigation,"trae_cli",return_value=None):
+            navigation.annotate(nodes)
+        self.assertTrue(nodes[0].get("canOpen"))
+        self.assertTrue(nodes[1].get("canOpen"))
+        self.assertIsNone(nodes[2].get("canOpen"))
+        with patch.object(navigation,"trae_cli",return_value=Path(__file__)):
+            navigation.annotate(nodes)
+        self.assertTrue(nodes[2].get("canOpen"))
+
+    def test_launch_cleans_inherited_electron_switch(self):
+        import navigation
+        sid="766089f1-d262-4a51-abbb-d1d1461ea71d"
+        with patch.dict("os.environ",{"ELECTRON_RUN_AS_NODE":"1","BUN_BE_BUN":"1"}):
+            env=navigation.clean_env()
+        self.assertNotIn("ELECTRON_RUN_AS_NODE",env)
+        self.assertNotIn("BUN_BE_BUN",env)
+        with patch.dict("os.environ",{"ELECTRON_RUN_AS_NODE":"1"}), \
+             patch.object(navigation.subprocess,"Popen") as spawn, \
+             patch.object(navigation.os,"name","nt"):
+            self.assertTrue(navigation.launch_external("qoder-cn://chat/open?sessionId="+sid))
+        self.assertNotIn("ELECTRON_RUN_AS_NODE",spawn.call_args.kwargs["env"])
+        self.assertEqual(spawn.call_args.args[0][-1],"qoder-cn://chat/open?sessionId="+sid)
+
+    def test_trae_launch_resumes_in_new_console(self):
+        import navigation
+        node=dict(source="Trae",id="Trae:trae:019fbcca-0000-7000-8000-00000000trae",
+                  workspace="/demo/atlas")
+        with patch.object(navigation,"trae_cli",return_value=Path("traecli.cmd")), \
+             patch.object(navigation.os.path,"isdir",return_value=False), \
+             patch.object(navigation.subprocess,"Popen") as spawn:
+            self.assertTrue(navigation.open_trae(node))
+        args=spawn.call_args.args[0]
+        self.assertIn("resume",args)
+        self.assertIn("019fbcca-0000-7000-8000-00000000trae",args)
+        self.assertIsNone(spawn.call_args.kwargs["cwd"])
+        with patch.object(navigation,"trae_cli",return_value=None), \
+             patch.object(navigation.subprocess,"Popen") as spawn:
+            self.assertFalse(navigation.open_trae(node))
+            spawn.assert_not_called()
 
     def test_languages(self):
         languages = json.loads((ROOT/"languages.js").read_text(encoding="utf8").split("=", 1)[1])

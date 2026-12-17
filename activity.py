@@ -35,3 +35,51 @@ def tool_command(payload):
         except ValueError:
             return ""
     return command_text(args) if isinstance(args, dict) else ""
+
+
+READ_TOOLS = {'read', 'read_file', 'readfile', 'read_text_file'}
+SEARCH_TOOLS = {'grep', 'glob', 'search', 'web_search', 'file_search', 'search_files'}
+
+
+def command_excerpt(command):
+    line = ' '.join(command.split())
+    return line[:239].rstrip() + ' …' if len(line) > 240 else line
+
+
+def operation_label(tool, args):
+    # Expose only a known operation and a sanitized excerpt, never raw payloads or output.
+    label = tool if re.fullmatch(r'[a-z0-9_.-]{1,42}', tool) and not SENSITIVE.search(tool) else 'tool'
+    if not isinstance(args, dict):
+        return label
+    if tool in READ_TOOLS | {'write', 'edit', 'write_file', 'edit_file'}:
+        path = args.get('path') or args.get('file_path') or args.get('filePath')
+        if isinstance(path, str):
+            leaf = re.split(r'[/\\]', path)[-1]
+            if re.fullmatch(r'[\w.-]{1,65}', leaf) and not SENSITIVE.search(leaf) and not leaf.startswith('.'):
+                return label + ' ' + leaf
+    cmd = args.get('command') or args.get('cmd')
+    if not isinstance(cmd, str) or SENSITIVE.search(cmd):
+        return label
+    excerpt = command_excerpt(cmd)
+    if not excerpt or SENSITIVE.search(excerpt):
+        return label
+    return label + ' ' + excerpt
+
+
+def record_thinking(turn, count):
+    if not isinstance(count, int) or count <= 0:
+        return
+    stats = turn.setdefault('workerActivity', dict(tools=0, reads=0, searches=0, failed=0))
+    stats['thinking'] = count
+
+
+def record_worker_tool(turn, body):
+    stats = turn.setdefault('workerActivity', dict(tools=0, reads=0, searches=0, failed=0))
+    name = str(body.get('name') or 'tool').lower()
+    bucket = 'reads' if name in READ_TOOLS else 'searches' if name in SEARCH_TOOLS else 'tools'
+    stats[bucket] += 1
+    if body.get('state') in ('failed', 'error'):
+        stats['failed'] += 1
+    # Journal rows arrive newest first.
+    if 'latest' not in stats:
+        stats['latest'] = operation_label(name, body.get('input'))

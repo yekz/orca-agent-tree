@@ -1,5 +1,45 @@
 export const languages = {
   "zh": {
+    "dshBridgeTitle": "DSH 配套插件",
+    "dshBridgeStates": [
+      "在线",
+      "离线",
+      "未安装",
+      "不兼容"
+    ],
+    "dshBridgeVersion": "版本",
+    "dshBridgeOptionalHint": "可选：安装 dsh-agent-tree 后，可点击 DSH 会话行右侧的箭头打开对应会话。不安装不影响 DSH 的会话、目标、团队和任务树监控。",
+    "dshBridgeGet": "dsh-agent-tree 是独立工程，尚未上架 npm 或插件市场。请从本地 dsh-agent-tree 工程目录获取源码目录，或用 npm pack 生成 .tgz 包。以下步骤已按 DSH 0.3.0 核实。",
+    "dshBridgeSteps": [
+      "安装：运行 dsh plugin --profile web add link:<本地 dsh-agent-tree 目录> -w（桌面版配置用 desktop；也可直接改为本地 .tgz 路径，不加 link:）；也可在 DSH 插件页点「添加插件」，粘贴本地绝对路径后安装。",
+      "启用：新安装的组合包默认启用；若开关关闭，请在 DSH 插件页打开 dsh-agent-tree，或安装后点「立即启用」。",
+      "重载：启用 HMR 时自动生效；否则重启 DSH（或重新打开桌面应用），再刷新 Agent Tree。",
+      "确认在线：6 秒内本处状态应变为「在线」并显示版本。配套插件每 2 秒刷新 status.json，本面板每 4 秒同步一次快照。",
+      "测试小箭头：展开 DSH，悬停任一会话并点击行右侧箭头，DSH 应切换到该会话。"
+    ],
+    "dshBridgeTroubleshootTitle": "故障处理",
+    "dshBridgeTroubleshoot": [
+      "显示「未安装」：确认 dsh-agent-tree 已装进实际使用的 DSH profile 并已启用，重启 DSH 后等待两个刷新周期。",
+      "显示「离线」：确认 DSH 正在运行且插件已启用；持续离线请重启 DSH 后重试。",
+      "显示「不兼容」：安装与当前 DSH 及协议 v1 兼容的 dsh-agent-tree 版本，然后重载 DSH。",
+      "没有箭头或无法跳转：先确认本处为「在线」，目标会话仍存在且未归档；配套插件只负责导航，不会自动解档或新建会话。",
+      "移除配套插件不影响基础监控。若仍无法跳转，可在 DSH 插件页关闭或卸载后，用本地包重新安装。"
+    ],
+    "dshBridgePrivacyTitle": "隐私与通信",
+    "dshBridgePrivacy": "仅通过 $DSH_HOME/dsh-agent-tree（默认 ~/.dsh/dsh-agent-tree）下的本机文件 IPC 通信：无监听端口、无密钥、无聊天文本。请求只包含协议 v1、随机 nonce、时间戳、会话 ID 与父 ID。服务端只处理 8 秒内的新鲜合法请求，拒绝重放，最新请求优先，并以临时文件原子替换 UTF-8 JSON。只执行导航，严禁任意命令、路径或网络访问。固定文件为同目录下的 status.json、request.json、response.json。",
+    "dshBridgeOpenFail": [
+      "无法在 DSH 中打开该会话：尚未安装 dsh-agent-tree 配套插件，请按 Agent Tree 设置中的步骤安装并重载。",
+      "无法在 DSH 中打开该会话：dsh-agent-tree 配套插件离线，请打开 DSH 并确认插件已启用后重试。",
+      "无法在 DSH 中打开该会话：dsh-agent-tree 版本不兼容，请更新到支持协议 v1 的版本并重载 DSH。",
+      "无法在 DSH 中打开该会话：请确认 DSH 正在运行且目标会话仍存在；配套插件不会自动解档或新建会话。"
+    ],
+    "workerCounts": [
+      "次思考",
+      "次工具调用",
+      "次读取",
+      "次搜索",
+      "次失败"
+    ],
     "deviceTitle": "远程会话",
     "deviceHelp": "已配对的设备默认显示会话标题、状态和最新回复。取消勾选后停止读取该设备。",
     "alertTitle": "会话预警",
@@ -89,9 +129,63 @@ export const languages = {
     "reorder": "拖动排序，也可使用 ↑ ↓ 键",
     "clear": "清除已完成和已中断的会话",
     "jump": "在应用中打开会话",
-    "noTab": "无法定位会话，请确认标签页已打开"
+    "noTab": "无法定位会话，请确认标签页已打开",
+    "supportTitle": "已支持的 Harness",
+    "supportOrca": "本机宿主 · 原生会话、子代理与派工关系",
+    "supportCodex": "本机线程、父子关系与执行日志",
+    "supportOpenCode": "v2 会话数据库，按唯一匹配关联 Orca 派工",
+    "supportDsh": "目标、团队派工与任务树，可选积分快照",
+    "supportAntigravity": "最近会话与部分历史，Windows 可唤起应用",
+    "supportTrae": "Trae CLI 2.0 会话记录、指令、回复与工具日志",
+    "supportQoder": "Qoder CLI 与 Qoder CN 项目对话、近期消息与工具调用",
+    "supportPr": "需要新的 Harness？欢迎提交 PR。",
+    "supportRepo": "GitHub 仓库",
+    "supportGuide": "接入指南",
+    "supportPrLink": "提交 PR",
+    "showCurrent": "显示当前会话",
+    "deviceLoading": "加载中…"
   },
   "en": {
+    "dshBridgeTitle": "DSH companion plugin",
+    "dshBridgeStates": [
+      "Online",
+      "Offline",
+      "Not installed",
+      "Incompatible"
+    ],
+    "dshBridgeVersion": "Version",
+    "dshBridgeOptionalHint": "Optional: install dsh-agent-tree to open the matching DSH session from a session row arrow. DSH sessions, goals, teams and task trees keep working without it.",
+    "dshBridgeGet": "dsh-agent-tree is a separate project, not yet published to npm or a plugin marketplace. Get the local package from your dsh-agent-tree project folder as a source directory or a .tgz from npm pack. The steps below were checked against DSH 0.3.0.",
+    "dshBridgeSteps": [
+      "Install: run dsh plugin --profile web add link:<path-to-dsh-agent-tree> -w (use desktop for the desktop profile, or pass the local .tgz path without link:). In DSH you can also open Plugins, choose Add plugin, paste the local absolute path and install.",
+      "Enable: a newly installed bundle is selected by default. If it is off, switch dsh-agent-tree on in DSH Plugins or choose Enable now after installing.",
+      "Reload: with HMR enabled the change applies without a restart; otherwise restart DSH (or reopen the desktop app), then refresh Agent Tree.",
+      "Confirm online: this state should become Online within 6 seconds and show the version. The companion refreshes status.json every 2 seconds; Agent Tree refreshes its snapshot every 4 seconds.",
+      "Test the arrow: expand DSH, hover a session row and click the arrow on its right; DSH should switch to that exact session."
+    ],
+    "dshBridgeTroubleshootTitle": "Troubleshooting",
+    "dshBridgeTroubleshoot": [
+      "Not installed: confirm dsh-agent-tree is installed and enabled in the DSH profile you actually use, restart DSH and wait two refresh cycles.",
+      "Offline: confirm DSH is running and the plugin is enabled; if it stays offline, restart DSH and try again.",
+      "Incompatible: install a dsh-agent-tree build compatible with your DSH version and protocol v1, then reload DSH.",
+      "No arrow or no jump: first confirm this state is Online and the target session still exists and is unarchived; the companion only navigates and never unarchives or creates sessions.",
+      "Removing the companion does not stop basic monitoring. If navigation keeps failing, disable or uninstall it in DSH Plugins and reinstall from the local package."
+    ],
+    "dshBridgePrivacyTitle": "Privacy and transport",
+    "dshBridgePrivacy": "Local file IPC only under $DSH_HOME/dsh-agent-tree (default ~/.dsh/dsh-agent-tree): no listening port, no keys and no chat text. Requests carry protocol v1, a random nonce, a timestamp, and session and parent IDs. The server handles only fresh valid requests (within 8 seconds), rejects replays, prefers the newest request and replaces UTF-8 JSON files atomically via temporary files. Navigation is the only action: no arbitrary commands, paths or network access.The fixed files in that folder are status.json, request.json and response.json.",
+    "dshBridgeOpenFail": [
+      "Could not open this session in DSH: the dsh-agent-tree companion is not installed. Follow the setup steps in Agent Tree settings.",
+      "Could not open this session in DSH: the dsh-agent-tree companion is offline. Open DSH, confirm the plugin is enabled and try again.",
+      "Could not open this session in DSH: the dsh-agent-tree version is incompatible. Update it to a protocol v1 build and reload DSH.",
+      "Could not open this session in DSH: confirm DSH is running and the target session still exists. The companion never unarchives or creates sessions."
+    ],
+    "workerCounts": [
+      "thoughts",
+      "tools",
+      "reads",
+      "searches",
+      "failed"
+    ],
     "deviceTitle": "Remote sessions",
     "deviceHelp": "Paired devices show titles, status and latest replies by default. Uncheck a device to stop reading it.",
     "alertTitle": "Session alerts",
@@ -181,9 +275,63 @@ export const languages = {
     "reorder": "Drag to reorder or use ↑ ↓",
     "clear": "Clear finished and interrupted sessions",
     "jump": "Open session in app",
-    "noTab": "Could not locate the session. Check that its tab is open."
+    "noTab": "Could not locate the session. Check that its tab is open.",
+    "supportTitle": "Supported harnesses",
+    "supportOrca": "Local host · native sessions, subagents and dispatch links",
+    "supportCodex": "Local threads, parent/child links and rollout logs",
+    "supportOpenCode": "v2 session database with unambiguous Orca dispatch matching",
+    "supportDsh": "Goals, team assignments and task trees; optional credit snapshot",
+    "supportAntigravity": "Recent sessions and partial history; launches the app on Windows",
+    "supportTrae": "Trae CLI 2.0 rollouts, prompts, replies and tool logs",
+    "supportQoder": "Qoder CLI and Qoder CN project transcripts, recent messages and tool calls",
+    "supportPr": "Need another harness? PRs are welcome.",
+    "supportRepo": "GitHub repository",
+    "supportGuide": "Integration guide",
+    "supportPrLink": "Open a PR",
+    "showCurrent": "Show current session",
+    "deviceLoading": "Loading…"
   },
   "ja": {
+    "dshBridgeTitle": "DSH 連携プラグイン",
+    "dshBridgeStates": [
+      "オンライン",
+      "オフライン",
+      "未インストール",
+      "非対応"
+    ],
+    "dshBridgeVersion": "バージョン",
+    "dshBridgeOptionalHint": "任意：dsh-agent-tree をインストールすると、DSH セッション行の矢印から対応するセッションを開けます。インストールしなくても DSH のセッション、目標、チーム、タスクツリーの監視は継続します。",
+    "dshBridgeGet": "dsh-agent-tree は独立したプロジェクトで、npm やプラグインマーケットにはまだ公開されていません。ローカルの dsh-agent-tree プロジェクトのフォルダーからソースディレクトリ、または npm pack で作った .tgz パッケージを取得してください。以下の手順は DSH 0.3.0 で確認しました。",
+    "dshBridgeSteps": [
+      "インストール：dsh plugin --profile web add link:<dsh-agent-tree のローカルパス> -w を実行します（デスクトップ版のプロファイルは desktop、.tgz のパスでも可）。DSH のプラグインページで「プラグインを追加」を選び、ローカルの絶対パスを貼り付けてインストールすることもできます。",
+      "有効化：新しくインストールしたバンドルは既定で有効です。オフの場合は DSH のプラグインページで dsh-agent-tree をオンにするか、インストール後に「今すぐ有効化」を選びます。",
+      "再読み込み：HMR が有効なら自動で反映されます。それ以外は DSH を再起動（またはデスクトップアプリを開き直し）、Agent Tree を更新します。",
+      "オンライン確認：6 秒以内にこの状態が「オンライン」になり、バージョンが表示されるはずです。連携プラグインは status.json を 2 秒ごとに更新し、Agent Tree は 4 秒ごとにスナップショットを同期します。",
+      "矢印テスト：DSH を展開し、セッション行にマウスを置いて右側の矢印をクリックすると、DSH がそのセッションに切り替わります。"
+    ],
+    "dshBridgeTroubleshootTitle": "トラブルシューティング",
+    "dshBridgeTroubleshoot": [
+      "「未インストール」の場合：実際に使っている DSH プロファイルに dsh-agent-tree がインストール・有効化されているか確認し、DSH を再起動して 2 回の更新サイクル待ちます。",
+      "「オフライン」の場合：DSH が実行中でプラグインが有効か確認します。オフラインが続く場合は DSH を再起動して再試行します。",
+      "「非対応」の場合：現在の DSH とプロトコル v1 に対応する dsh-agent-tree をインストールし、DSH を再読み込みします。",
+      "矢印がない、または切り替わらない場合：まずこの状態が「オンライン」で、対象セッションが存在しアーカイブされていないことを確認します。連携プラグインは移動のみを行い、アーカイブ解除や新規作成はしません。",
+      "連携プラグインを削除しても基本の監視は止まりません。切り替えが直らない場合は DSH のプラグインページで無効化またはアンインストールし、ローカルパッケージから再インストールしてください。"
+    ],
+    "dshBridgePrivacyTitle": "プライバシーと通信",
+    "dshBridgePrivacy": "$DSH_HOME/dsh-agent-tree（既定 ~/.dsh/dsh-agent-tree）配下のローカルファイル IPC のみを使用します。待受ポート、鍵、チャット本文はありません。リクエストにはプロトコル v1、ランダム nonce、時刻、セッション ID と親 ID だけが含まれます。サーバーは 8 秒以内の新鮮で正当なリクエストのみを処理し、リプレイを拒否し、最新のリクエストを優先して、UTF-8 JSON を一時ファイルで原子的に置き換えます。実行できるのは移動のみで、任意のコマンド、パス、ネットワークアクセスは禁止です。そのフォルダーの固定ファイルは status.json、request.json、response.json です。",
+    "dshBridgeOpenFail": [
+      "DSH でこのセッションを開けません：dsh-agent-tree 連携プラグインが未インストールです。Agent Tree の設定手順に従ってインストールし、再読み込みしてください。",
+      "DSH でこのセッションを開けません：dsh-agent-tree 連携プラグインがオフラインです。DSH を開き、プラグインが有効か確認して再試行してください。",
+      "DSH でこのセッションを開けません：dsh-agent-tree のバージョンが非対応です。プロトコル v1 対応版に更新し、DSH を再読み込みしてください。",
+      "DSH でこのセッションを開けません：DSH が実行中で対象セッションが存在するか確認してください。連携プラグインはアーカイブ解除も新規作成もしません。"
+    ],
+    "workerCounts": [
+      "思考",
+      "ツール",
+      "読込",
+      "検索",
+      "失敗"
+    ],
     "deviceTitle": "リモートセッション",
     "deviceHelp": "ペアリング済み端末のタイトル、状態、最新の返信を標準で表示します。チェックを外すと取得を停止します。",
     "alertTitle": "セッションの警告",
@@ -273,9 +421,63 @@ export const languages = {
     "reorder": "ドラッグまたは ↑ ↓ キーで並べ替え",
     "clear": "終了・中断したセッションを消去",
     "jump": "アプリで開く",
-    "noTab": "セッションが見つかりません。タブを確認してください"
+    "noTab": "セッションが見つかりません。タブを確認してください",
+    "supportTitle": "対応済み Harness",
+    "supportOrca": "ローカルホスト · ネイティブセッション、サブエージェント、派遣関係",
+    "supportCodex": "ローカルスレッド、親子関係、実行ログ",
+    "supportOpenCode": "v2 セッションデータベース、Orca 派遣と一意に照合",
+    "supportDsh": "目標、チーム派遣、タスクツリー、任意でクレジットスナップショット",
+    "supportAntigravity": "最近のセッションと一部履歴、Windows でアプリを起動",
+    "supportTrae": "Trae CLI 2.0 のロールアウト、プロンプト、返信、ツールログ",
+    "supportQoder": "Qoder CLI と Qoder CN のプロジェクト会話、最近のメッセージ、ツール呼び出し",
+    "supportPr": "新しい Harness が必要ですか？PR を歓迎します。",
+    "supportRepo": "GitHub リポジトリ",
+    "supportGuide": "接続ガイド",
+    "supportPrLink": "PR を送る",
+    "showCurrent": "現在のセッションを表示",
+    "deviceLoading": "読み込み中…"
   },
   "ko": {
+    "dshBridgeTitle": "DSH 동반 플러그인",
+    "dshBridgeStates": [
+      "온라인",
+      "오프라인",
+      "미설치",
+      "호환되지 않음"
+    ],
+    "dshBridgeVersion": "버전",
+    "dshBridgeOptionalHint": "선택 사항: dsh-agent-tree를 설치하면 DSH 세션 행의 화살표로 해당 세션을 열 수 있습니다. 설치하지 않아도 DSH 세션, 목표, 팀 및 작업 트리 모니터링은 계속 작동합니다.",
+    "dshBridgeGet": "dsh-agent-tree는 별도의 프로젝트이며 아직 npm이나 플러그인 마켓에 공개되지 않았습니다. 로컬 dsh-agent-tree 프로젝트 폴더에서 소스 디렉터리 또는 npm pack으로 만든 .tgz 패키지를 구하세요. 아래 단계는 DSH 0.3.0에서 확인했습니다.",
+    "dshBridgeSteps": [
+      "설치: dsh plugin --profile web add link:<dsh-agent-tree 로컬 경로> -w 를 실행합니다(데스크톱 프로필은 desktop, .tgz 경로는 link: 없이 전달). DSH 플러그인 페이지에서 \"플러그인 추가\"를 누르고 로컬 절대 경로를 붙여넣어 설치할 수도 있습니다.",
+      "활성화: 새로 설치한 번들은 기본적으로 선택됩니다. 꺼져 있으면 DSH 플러그인 페이지에서 dsh-agent-tree를 켜거나 설치 후 \"지금 활성화\"를 선택하세요.",
+      "다시 로드: HMR이 켜져 있으면 자동 적용됩니다. 아니면 DSH(또는 데스크톱 앱)를 다시 시작한 뒤 Agent Tree를 새로고침하세요.",
+      "온라인 확인: 6초 안에 이 상태가 \"온라인\"으로 바뀌고 버전이 표시되어야 합니다. 동반 플러그인은 status.json을 2초마다 갱신하고 Agent Tree는 4초마다 스냅샷을 동기화합니다.",
+      "화살표 테스트: DSH를 펼치고 세션 행에 마우스를 올려 오른쪽 화살표를 클릭하면 DSH가 해당 세션으로 전환되어야 합니다."
+    ],
+    "dshBridgeTroubleshootTitle": "문제 해결",
+    "dshBridgeTroubleshoot": [
+      "미설치: 실제 사용하는 DSH 프로필에 dsh-agent-tree가 설치 및 활성화되어 있는지 확인하고 DSH를 다시 시작한 뒤 두 번의 새로고침 주기를 기다리세요.",
+      "오프라인: DSH가 실행 중이고 플러그인이 활성화되어 있는지 확인하세요. 계속 오프라인이면 DSH를 다시 시작한 뒤 재시도하세요.",
+      "호환되지 않음: 현재 DSH와 프로토콜 v1에 호환되는 dsh-agent-tree 버전을 설치한 뒤 DSH를 다시 로드하세요.",
+      "화살표가 없거나 전환되지 않음: 먼저 이 상태가 \"온라인\"이고 대상 세션이 존재하며 보관되지 않았는지 확인하세요. 동반 플러그인은 이동만 하며 보관 해제나 새 세션을 만들지 않습니다.",
+      "동반 플러그인을 제거해도 기본 모니터링은 계속됩니다. 계속 실패하면 DSH 플러그인 페이지에서 비활성화 또는 제거한 뒤 로컬 패키지로 다시 설치하세요."
+    ],
+    "dshBridgePrivacyTitle": "개인 정보 보호 및 통신",
+    "dshBridgePrivacy": "$DSH_HOME/dsh-agent-tree(기본 ~/.dsh/dsh-agent-tree) 아래의 로컬 파일 IPC만 사용합니다. 수신 포트, 키, 채팅 텍스트는 없습니다. 요청에는 프로토콜 v1, 무작위 nonce, 타임스탬프, 세션 ID와 상위 ID만 포함됩니다. 서버는 8초 이내의 신선한 유효 요청만 처리하고 재전송을 거부하며, 최신 요청을 우선하고 UTF-8 JSON 파일을 임시 파일로 원자적으로 교체합니다. 이동만 허용되며 임의 명령, 경로 또는 네트워크 접근은 금지됩니다.그 폴더의 고정 파일은 status.json, request.json, response.json입니다.",
+    "dshBridgeOpenFail": [
+      "DSH에서 이 세션을 열 수 없습니다: dsh-agent-tree 동반 플러그인이 설치되지 않았습니다. Agent Tree 설정의 설치 단계를 따라 설치하고 다시 로드하세요.",
+      "DSH에서 이 세션을 열 수 없습니다: dsh-agent-tree 동반 플러그인이 오프라인입니다. DSH를 열고 플러그인이 활성화되어 있는지 확인한 뒤 다시 시도하세요.",
+      "DSH에서 이 세션을 열 수 없습니다: dsh-agent-tree 버전이 호환되지 않습니다. 프로토콜 v1을 지원하는 버전으로 업데이트하고 DSH를 다시 로드하세요.",
+      "DSH에서 이 세션을 열 수 없습니다: DSH가 실행 중이고 대상 세션이 존재하는지 확인하세요. 동반 플러그인은 보관 해제나 새 세션을 만들지 않습니다."
+    ],
+    "workerCounts": [
+      "생각",
+      "도구",
+      "읽기",
+      "검색",
+      "실패"
+    ],
     "deviceTitle": "원격 세션",
     "deviceHelp": "페어링된 기기의 제목, 상태, 최신 답변을 기본으로 표시합니다. 선택을 해제하면 읽기를 중지합니다.",
     "alertTitle": "세션 경고",
@@ -365,9 +567,63 @@ export const languages = {
     "reorder": "드래그하거나 ↑ ↓ 키로 정렬",
     "clear": "완료 및 중단된 세션 지우기",
     "jump": "앱에서 열기",
-    "noTab": "세션을 찾을 수 없습니다. 탭을 확인하세요"
+    "noTab": "세션을 찾을 수 없습니다. 탭을 확인하세요",
+    "supportTitle": "지원 중인 Harness",
+    "supportOrca": "로컬 호스트 · 기본 세션, 하위 에이전트 및 파견 관계",
+    "supportCodex": "로컬 스레드, 부모/자식 관계 및 실행 로그",
+    "supportOpenCode": "v2 세션 데이터베이스, Orca 파견과 유일하게 일치할 때 연결",
+    "supportDsh": "목표, 팀 파견 및 작업 트리, 선택적 크레딧 스냅샷",
+    "supportAntigravity": "최근 세션과 일부 기록, Windows에서 앱 실행",
+    "supportTrae": "Trae CLI 2.0 롤아웃, 프롬프트, 응답 및 도구 로그",
+    "supportQoder": "Qoder CLI와 Qoder CN 프로젝트 대화, 최근 메시지 및 도구 호출",
+    "supportPr": "새 Harness가 필요하신가요? PR을 환영합니다.",
+    "supportRepo": "GitHub 저장소",
+    "supportGuide": "연동 가이드",
+    "supportPrLink": "PR 제출",
+    "showCurrent": "현재 세션 표시",
+    "deviceLoading": "불러오는 중…"
   },
   "fr": {
+    "dshBridgeTitle": "Plugin compagnon DSH",
+    "dshBridgeStates": [
+      "En ligne",
+      "Hors ligne",
+      "Non installé",
+      "Incompatible"
+    ],
+    "dshBridgeVersion": "Version",
+    "dshBridgeOptionalHint": "Facultatif : installez dsh-agent-tree pour ouvrir la session DSH correspondante depuis la flèche d’une ligne de session. Sans lui, les sessions, objectifs, équipes et arborescences de tâches DSH restent disponibles.",
+    "dshBridgeGet": "dsh-agent-tree est un projet distinct, pas encore publié sur npm ni sur une place de plugins. Récupérez le paquet local depuis votre dossier dsh-agent-tree (dossier source ou .tgz créé avec npm pack). Les étapes ci-dessous ont été vérifiées avec DSH 0.3.0.",
+    "dshBridgeSteps": [
+      "Installer : exécutez dsh plugin --profile web add link:<chemin-local-de-dsh-agent-tree> -w (utilisez desktop pour le profil bureau, ou le chemin du .tgz). Dans DSH, ouvrez Plugins, choisissez Ajouter un plugin, collez le chemin absolu local puis installez.",
+      "Activer : un paquet nouvellement installé est sélectionné par défaut. S’il est désactivé, activez dsh-agent-tree dans Plugins ou choisissez Activer maintenant après l’installation.",
+      "Recharger : avec HMR activé, la modification s’applique sans redémarrage ; sinon redémarrez DSH (ou rouvrez l’application bureau), puis actualisez Agent Tree.",
+      "Vérifier en ligne : cet état doit passer à En ligne sous 6 secondes avec la version. Le compagnon met à jour status.json toutes les 2 secondes ; Agent Tree actualise son instantané toutes les 4 secondes.",
+      "Tester la flèche : développez DSH, survolez une ligne de session et cliquez sur la flèche à droite ; DSH doit basculer sur cette session."
+    ],
+    "dshBridgeTroubleshootTitle": "Dépannage",
+    "dshBridgeTroubleshoot": [
+      "Non installé : vérifiez que dsh-agent-tree est installé et activé dans le profil DSH que vous utilisez, redémarrez DSH et attendez deux cycles d’actualisation.",
+      "Hors ligne : vérifiez que DSH tourne et que le plugin est activé ; s’il reste hors ligne, redémarrez DSH et réessayez.",
+      "Incompatible : installez une version de dsh-agent-tree compatible avec votre DSH et le protocole v1, puis rechargez DSH.",
+      "Pas de flèche ou pas de bascule : vérifiez d’abord que l’état est En ligne et que la session cible existe et n’est pas archivée ; le compagnon navigue seulement et n’annule jamais l’archivage ni ne crée de session.",
+      "Retirer le compagnon n’arrête pas la surveillance de base. En cas d’échec persistant, désactivez-le ou désinstallez-le dans Plugins puis réinstallez depuis le paquet local."
+    ],
+    "dshBridgePrivacyTitle": "Confidentialité et transport",
+    "dshBridgePrivacy": "IPC par fichiers locaux uniquement sous $DSH_HOME/dsh-agent-tree (par défaut ~/.dsh/dsh-agent-tree) : aucun port d’écoute, aucune clé et aucun texte de conversation. Les requêtes contiennent le protocole v1, un nonce aléatoire, un horodatage, l’ID de session et l’ID parent. Le serveur ne traite que les requêtes valides récentes (8 secondes), refuse les rejeux, privilégie la plus récente et remplace atomiquement les fichiers JSON UTF-8 via des fichiers temporaires. Seule la navigation est permise : aucune commande, chemin ou accès réseau arbitraire.Les fichiers fixes de ce dossier sont status.json, request.json et response.json.",
+    "dshBridgeOpenFail": [
+      "Impossible d’ouvrir cette session dans DSH : le compagnon dsh-agent-tree n’est pas installé. Suivez les étapes des paramètres d’Agent Tree.",
+      "Impossible d’ouvrir cette session dans DSH : le compagnon dsh-agent-tree est hors ligne. Ouvrez DSH, confirmez que le plugin est activé et réessayez.",
+      "Impossible d’ouvrir cette session dans DSH : la version de dsh-agent-tree est incompatible. Mettez-la à jour vers une version prenant en charge le protocole v1 et rechargez DSH.",
+      "Impossible d’ouvrir cette session dans DSH : vérifiez que DSH tourne et que la session cible existe. Le compagnon ne désarchive ni ne crée jamais de session."
+    ],
+    "workerCounts": [
+      "réflexions",
+      "outils",
+      "lectures",
+      "recherches",
+      "échecs"
+    ],
     "deviceTitle": "Sessions distantes",
     "deviceHelp": "Titres, états et dernières réponses des appareils associés sont affichés par défaut. Décochez pour arrêter la lecture.",
     "alertTitle": "Alertes de session",
@@ -457,9 +713,63 @@ export const languages = {
     "reorder": "Faites glisser ou utilisez ↑ ↓ pour réorganiser",
     "clear": "Masquer les sessions terminées ou interrompues",
     "jump": "Ouvrir dans l’application",
-    "noTab": "Session introuvable. Vérifiez son onglet."
+    "noTab": "Session introuvable. Vérifiez son onglet.",
+    "supportTitle": "Harness pris en charge",
+    "supportOrca": "Hôte local · sessions natives, sous-agents et liens de délégation",
+    "supportCodex": "Fils locaux, liens parent/enfant et journaux d’exécution",
+    "supportOpenCode": "Base de sessions v2, associée à une délégation Orca non ambiguë",
+    "supportDsh": "Objectifs, délégations d’équipe et arbres de tâches ; instantané de crédits en option",
+    "supportAntigravity": "Sessions récentes et historique partiel ; lancement de l’application sous Windows",
+    "supportTrae": "Rollouts, prompts, réponses et journaux d’outils de Trae CLI 2.0",
+    "supportQoder": "Conversations de projet, messages récents et appels d’outils de Qoder CLI et Qoder CN",
+    "supportPr": "Besoin d’un autre harness ? Les PR sont bienvenues.",
+    "supportRepo": "Dépôt GitHub",
+    "supportGuide": "Guide d’intégration",
+    "supportPrLink": "Ouvrir une PR",
+    "showCurrent": "Afficher la session en cours",
+    "deviceLoading": "Chargement…"
   },
   "de": {
+    "dshBridgeTitle": "DSH-Begleit-Plugin",
+    "dshBridgeStates": [
+      "Online",
+      "Offline",
+      "Nicht installiert",
+      "Inkompatibel"
+    ],
+    "dshBridgeVersion": "Version",
+    "dshBridgeOptionalHint": "Optional: Mit dsh-agent-tree öffnet der Pfeil einer DSH-Sitzungszeile die passende Sitzung. Ohne das Plugin funktionieren DSH-Sitzungen, Ziele, Teams und Aufgabenbäume weiter.",
+    "dshBridgeGet": "dsh-agent-tree ist ein eigenständiges Projekt und noch nicht bei npm oder in einem Plugin-Marktplatz veröffentlicht. Holen Sie sich das lokale Paket aus Ihrem dsh-agent-tree-Projektordner als Quellordner oder als .tgz aus npm pack. Die folgenden Schritte wurden mit DSH 0.3.0 geprüft.",
+    "dshBridgeSteps": [
+      "Installieren: Führen Sie dsh plugin --profile web add link:<lokaler-pfad-zu-dsh-agent-tree> -w aus (für das Desktop-Profil desktop verwenden oder den .tgz-Pfad angeben). In DSH können Sie auch Plugins öffnen, Plugin hinzufügen wählen, den lokalen absoluten Pfad einfügen und installieren.",
+      "Aktivieren: Ein neu installiertes Bundle ist standardmäßig ausgewählt. Falls es aus ist, schalten Sie dsh-agent-tree in DSH unter Plugins ein oder wählen nach der Installation Jetzt aktivieren.",
+      "Neu laden: Mit aktiviertem HMR gilt die Änderung sofort; andernfalls DSH neu starten (oder die Desktop-App erneut öffnen) und Agent Tree aktualisieren.",
+      "Online bestätigen: Der Zustand sollte innerhalb von 6 Sekunden Online lauten und die Version zeigen. Das Plugin aktualisiert status.json alle 2 Sekunden; Agent Tree synchronisiert alle 4 Sekunden.",
+      "Pfeil testen: DSH aufklappen, mit der Maus über eine Sitzungszeile fahren und rechts den Pfeil anklicken; DSH sollte zu genau dieser Sitzung wechseln."
+    ],
+    "dshBridgeTroubleshootTitle": "Fehlerbehebung",
+    "dshBridgeTroubleshoot": [
+      "Nicht installiert: Prüfen Sie, ob dsh-agent-tree im tatsächlich verwendeten DSH-Profil installiert und aktiviert ist, starten Sie DSH neu und warten Sie zwei Aktualisierungszyklen.",
+      "Offline: Prüfen Sie, ob DSH läuft und das Plugin aktiviert ist; bleibt es offline, starten Sie DSH neu und versuchen Sie es erneut.",
+      "Inkompatibel: Installieren Sie eine dsh-agent-tree-Version, die zu Ihrem DSH und Protokoll v1 passt, und laden Sie DSH neu.",
+      "Kein Pfeil oder kein Wechsel: Prüfen Sie zuerst, ob der Zustand Online ist und die Zielsitzung existiert und nicht archiviert ist; das Plugin navigiert nur und archiviert weder aus noch erstellt es Sitzungen.",
+      "Das Entfernen des Plugins beendet die grundlegende Überwachung nicht. Bei anhaltenden Fehlern deaktivieren oder deinstallieren Sie es in DSH unter Plugins und installieren es aus dem lokalen Paket neu."
+    ],
+    "dshBridgePrivacyTitle": "Datenschutz und Transport",
+    "dshBridgePrivacy": "Nur lokale Datei-IPC unter $DSH_HOME/dsh-agent-tree (standardmäßig ~/.dsh/dsh-agent-tree): kein Listening-Port, keine Schlüssel und kein Chattext. Anfragen enthalten Protokoll v1, eine Zufalls-Nonce, einen Zeitstempel sowie Sitzungs- und Eltern-ID. Der Server verarbeitet nur frische gültige Anfragen (innerhalb von 8 Sekunden), lehnt Replays ab, bevorzugt die neueste Anfrage und ersetzt UTF-8-JSON-Dateien atomar über temporäre Dateien. Erlaubt ist nur Navigation: keine beliebigen Befehle, Pfade oder Netzwerkzugriffe.Die festen Dateien in diesem Ordner sind status.json, request.json und response.json.",
+    "dshBridgeOpenFail": [
+      "Sitzung kann in DSH nicht geöffnet werden: Das Begleit-Plugin dsh-agent-tree ist nicht installiert. Folgen Sie den Schritten in den Agent-Tree-Einstellungen.",
+      "Sitzung kann in DSH nicht geöffnet werden: Das Begleit-Plugin dsh-agent-tree ist offline. Öffnen Sie DSH, prüfen Sie, ob das Plugin aktiviert ist, und versuchen Sie es erneut.",
+      "Sitzung kann in DSH nicht geöffnet werden: Die dsh-agent-tree-Version ist inkompatibel. Aktualisieren Sie auf eine Version mit Protokoll v1 und laden Sie DSH neu.",
+      "Sitzung kann in DSH nicht geöffnet werden: Prüfen Sie, ob DSH läuft und die Zielsitzung existiert. Das Plugin archiviert weder aus noch erstellt es Sitzungen."
+    ],
+    "workerCounts": [
+      "Gedanken",
+      "Tools",
+      "Lesevorgänge",
+      "Suchen",
+      "Fehler"
+    ],
     "deviceTitle": "Remotesitzungen",
     "deviceHelp": "Gekoppelte Geräte zeigen standardmäßig Titel, Status und letzte Antwort. Abwählen stoppt den Abruf.",
     "alertTitle": "Sitzungswarnungen",
@@ -549,9 +859,63 @@ export const languages = {
     "reorder": "Zum Sortieren ziehen oder ↑ ↓ drücken",
     "clear": "Beendete und unterbrochene Sitzungen ausblenden",
     "jump": "In der App öffnen",
-    "noTab": "Sitzung nicht gefunden. Bitte Tab prüfen."
+    "noTab": "Sitzung nicht gefunden. Bitte Tab prüfen.",
+    "supportTitle": "Unterstützte Harnesses",
+    "supportOrca": "Lokaler Host · native Sitzungen, Unteragenten und Delegationsbeziehungen",
+    "supportCodex": "Lokale Threads, Eltern-Kind-Beziehungen und Ausführungsprotokolle",
+    "supportOpenCode": "v2-Sitzungsdatenbank, eindeutig mit Orca-Delegationen verknüpft",
+    "supportDsh": "Ziele, Team-Delegationen und Aufgabenbäume; optionaler Guthaben-Snapshot",
+    "supportAntigravity": "Aktuelle Sitzungen und Teilhistorie; App-Start unter Windows",
+    "supportTrae": "Trae CLI 2.0 Rollouts, Prompts, Antworten und Tool-Protokolle",
+    "supportQoder": "Qoder CLI- und Qoder CN-Projektgespräche, letzte Nachrichten und Tool-Aufrufe",
+    "supportPr": "Weiteres Harness gewünscht? PRs sind willkommen.",
+    "supportRepo": "GitHub-Repository",
+    "supportGuide": "Integrationsleitfaden",
+    "supportPrLink": "PR öffnen",
+    "showCurrent": "Aktuelle Sitzung anzeigen",
+    "deviceLoading": "Wird geladen…"
   },
   "es": {
+    "dshBridgeTitle": "Plugin complementario de DSH",
+    "dshBridgeStates": [
+      "En línea",
+      "Sin conexión",
+      "No instalado",
+      "Incompatible"
+    ],
+    "dshBridgeVersion": "Versión",
+    "dshBridgeOptionalHint": "Opcional: instala dsh-agent-tree para abrir la sesión DSH correspondiente desde la flecha de una fila. Sin él, las sesiones, objetivos, equipos y árboles de tareas de DSH siguen funcionando.",
+    "dshBridgeGet": "dsh-agent-tree es un proyecto independiente, aún no publicado en npm ni en ninguna tienda de plugins. Obtén el paquete local desde tu carpeta del proyecto dsh-agent-tree como directorio de código fuente o como .tgz creado con npm pack. Los pasos siguientes se comprobaron con DSH 0.3.0.",
+    "dshBridgeSteps": [
+      "Instalar: ejecuta dsh plugin --profile web add link:<ruta-local-de-dsh-agent-tree> -w (usa desktop para el perfil de escritorio o pasa la ruta del .tgz). En DSH también puedes abrir Plugins, elegir Añadir plugin, pegar la ruta absoluta local e instalar.",
+      "Activar: un paquete recién instalado queda seleccionado por defecto. Si está desactivado, activa dsh-agent-tree en Plugins de DSH o elige Activar ahora después de instalar.",
+      "Recargar: con HMR activado se aplica sin reiniciar; si no, reinicia DSH (o vuelve a abrir la app de escritorio) y actualiza Agent Tree.",
+      "Confirmar en línea: el estado debe pasar a En línea en 6 segundos y mostrar la versión. El complemento actualiza status.json cada 2 segundos; Agent Tree sincroniza cada 4 segundos.",
+      "Probar la flecha: expande DSH, pasa el cursor por una fila de sesión y haz clic en la flecha de la derecha; DSH debe cambiar a esa sesión."
+    ],
+    "dshBridgeTroubleshootTitle": "Solución de problemas",
+    "dshBridgeTroubleshoot": [
+      "No instalado: comprueba que dsh-agent-tree está instalado y activado en el perfil de DSH que usas, reinicia DSH y espera dos ciclos de actualización.",
+      "Sin conexión: comprueba que DSH está en ejecución y el plugin activado; si sigue sin conexión, reinicia DSH e inténtalo de nuevo.",
+      "Incompatible: instala una versión de dsh-agent-tree compatible con tu DSH y el protocolo v1, y recarga DSH.",
+      "Sin flecha o sin cambio: confirma primero que el estado es En línea y que la sesión destino existe y no está archivada; el complemento solo navega y nunca desarchiva ni crea sesiones.",
+      "Quitar el complemento no detiene el monitoreo básico. Si la navegación sigue fallando, desactívalo o desinstálalo en Plugins de DSH y vuelve a instalarlo desde el paquete local."
+    ],
+    "dshBridgePrivacyTitle": "Privacidad y transporte",
+    "dshBridgePrivacy": "Solo IPC por archivos locales en $DSH_HOME/dsh-agent-tree (por defecto ~/.dsh/dsh-agent-tree): sin puerto de escucha, sin claves y sin texto de chat. Las solicitudes llevan protocolo v1, un nonce aleatorio, marca de tiempo e ID de sesión y de padre. El servidor solo procesa solicitudes válidas recientes (8 segundos), rechaza repeticiones, prioriza la más nueva y reemplaza archivos JSON UTF-8 de forma atómica mediante archivos temporales. Solo se permite navegar: nada de comandos, rutas o accesos de red arbitrarios.Los archivos fijos de esa carpeta son status.json, request.json y response.json.",
+    "dshBridgeOpenFail": [
+      "No se pudo abrir esta sesión en DSH: el complemento dsh-agent-tree no está instalado. Sigue los pasos de ajustes de Agent Tree.",
+      "No se pudo abrir esta sesión en DSH: el complemento dsh-agent-tree está sin conexión. Abre DSH, confirma que el plugin está activado y reinténtalo.",
+      "No se pudo abrir esta sesión en DSH: la versión de dsh-agent-tree es incompatible. Actualízala a una versión con protocolo v1 y recarga DSH.",
+      "No se pudo abrir esta sesión en DSH: confirma que DSH está en ejecución y que la sesión destino existe. El complemento nunca desarchiva ni crea sesiones."
+    ],
+    "workerCounts": [
+      "pensamientos",
+      "herramientas",
+      "lecturas",
+      "búsquedas",
+      "fallos"
+    ],
     "deviceTitle": "Sesiones remotas",
     "deviceHelp": "Por defecto se muestran títulos, estados y últimas respuestas de dispositivos vinculados. Desmarca para detener la lectura.",
     "alertTitle": "Alertas de sesión",
@@ -641,9 +1005,63 @@ export const languages = {
     "reorder": "Arrastra o usa ↑ ↓ para reordenar",
     "clear": "Ocultar sesiones finalizadas o interrumpidas",
     "jump": "Abrir en la aplicación",
-    "noTab": "No se encontró la sesión. Comprueba la pestaña."
+    "noTab": "No se encontró la sesión. Comprueba la pestaña.",
+    "supportTitle": "Harnesses compatibles",
+    "supportOrca": "Host local · sesiones nativas, subagentes y relaciones de delegación",
+    "supportCodex": "Hilos locales, relaciones padre/hijo y registros de ejecución",
+    "supportOpenCode": "Base de sesiones v2, asociada a delegaciones Orca sin ambigüedad",
+    "supportDsh": "Objetivos, delegaciones de equipo y árboles de tareas; instantánea de créditos opcional",
+    "supportAntigravity": "Sesiones recientes e historial parcial; inicia la aplicación en Windows",
+    "supportTrae": "Rollouts, prompts, respuestas y registros de herramientas de Trae CLI 2.0",
+    "supportQoder": "Transcripciones de proyecto, mensajes recientes y llamadas a herramientas de Qoder CLI y Qoder CN",
+    "supportPr": "¿Necesitas otro harness? Las PR son bienvenidas.",
+    "supportRepo": "Repositorio de GitHub",
+    "supportGuide": "Guía de integración",
+    "supportPrLink": "Enviar una PR",
+    "showCurrent": "Mostrar sesión actual",
+    "deviceLoading": "Cargando…"
   },
   "pt": {
+    "dshBridgeTitle": "Plugin complementar do DSH",
+    "dshBridgeStates": [
+      "Online",
+      "Offline",
+      "Não instalado",
+      "Incompatível"
+    ],
+    "dshBridgeVersion": "Versão",
+    "dshBridgeOptionalHint": "Opcional: instale dsh-agent-tree para abrir a sessão DSH correspondente pela seta de uma linha de sessão. Sem ele, sessões, metas, equipes e árvores de tarefas do DSH continuam funcionando.",
+    "dshBridgeGet": "dsh-agent-tree é um projeto separado, ainda não publicado no npm nem em uma loja de plugins. Obtenha o pacote local na pasta do projeto dsh-agent-tree como diretório de código-fonte ou como .tgz gerado por npm pack. Os passos abaixo foram verificados no DSH 0.3.0.",
+    "dshBridgeSteps": [
+      "Instalar: execute dsh plugin --profile web add link:<caminho-local-do-dsh-agent-tree> -w (use desktop para o perfil desktop ou passe o caminho do .tgz). No DSH, abra Plugins, escolha Adicionar plugin, cole o caminho absoluto local e instale.",
+      "Ativar: um pacote recém-instalado é selecionado por padrão. Se estiver desligado, ative dsh-agent-tree em Plugins do DSH ou escolha Ativar agora após instalar.",
+      "Recarregar: com HMR ativado a mudança vale sem reiniciar; caso contrário, reinicie o DSH (ou reabra o app desktop) e atualize o Agent Tree.",
+      "Confirmar online: o estado deve ficar Online em 6 segundos e mostrar a versão. O complemento atualiza status.json a cada 2 segundos; o Agent Tree sincroniza a cada 4 segundos.",
+      "Testar a seta: expanda DSH, passe o mouse por uma linha de sessão e clique na seta à direita; o DSH deve mudar para essa sessão."
+    ],
+    "dshBridgeTroubleshootTitle": "Solução de problemas",
+    "dshBridgeTroubleshoot": [
+      "Não instalado: confirme que dsh-agent-tree está instalado e ativado no perfil DSH que você usa, reinicie o DSH e aguarde dois ciclos de atualização.",
+      "Offline: confirme que o DSH está em execução e o plugin ativado; se continuar offline, reinicie o DSH e tente novamente.",
+      "Incompatível: instale uma versão do dsh-agent-tree compatível com seu DSH e o protocolo v1 e recarregue o DSH.",
+      "Sem seta ou sem troca: confirme primeiro que o estado é Online e que a sessão de destino existe e não está arquivada; o complemento apenas navega e nunca desarquiva nem cria sessões.",
+      "Remover o complemento não interrompe o monitoramento básico. Se a navegação continuar falhando, desative ou desinstale em Plugins do DSH e reinstale pelo pacote local."
+    ],
+    "dshBridgePrivacyTitle": "Privacidade e transporte",
+    "dshBridgePrivacy": "Somente IPC por arquivos locais em $DSH_HOME/dsh-agent-tree (padrão ~/.dsh/dsh-agent-tree): sem porta de escuta, sem chaves e sem texto de chat. As solicitações trazem protocolo v1, nonce aleatório, horário e IDs de sessão e pai. O servidor só processa solicitações válidas recentes (8 segundos), rejeita repetições, prioriza a mais nova e substitui arquivos JSON UTF-8 atomicamente via arquivos temporários. Só é permitida navegação: nada de comandos, caminhos ou rede arbitrários.Os arquivos fixos nessa pasta são status.json, request.json e response.json.",
+    "dshBridgeOpenFail": [
+      "Não foi possível abrir esta sessão no DSH: o complemento dsh-agent-tree não está instalado. Siga os passos nas configurações do Agent Tree.",
+      "Não foi possível abrir esta sessão no DSH: o complemento dsh-agent-tree está offline. Abra o DSH, confirme que o plugin está ativado e tente novamente.",
+      "Não foi possível abrir esta sessão no DSH: a versão do dsh-agent-tree é incompatível. Atualize para uma versão com protocolo v1 e recarregue o DSH.",
+      "Não foi possível abrir esta sessão no DSH: confirme que o DSH está em execução e que a sessão de destino existe. O complemento nunca desarquiva nem cria sessões."
+    ],
+    "workerCounts": [
+      "pensamentos",
+      "ferramentas",
+      "leituras",
+      "buscas",
+      "falhas"
+    ],
     "deviceTitle": "Sessões remotas",
     "deviceHelp": "Por padrão, dispositivos pareados mostram títulos, estados e últimas respostas. Desmarque para parar a leitura.",
     "alertTitle": "Alertas de sessão",
@@ -733,9 +1151,63 @@ export const languages = {
     "reorder": "Arraste ou use ↑ ↓ para reordenar",
     "clear": "Ocultar sessões concluídas ou interrompidas",
     "jump": "Abrir no aplicativo",
-    "noTab": "Sessão não encontrada. Verifique a aba."
+    "noTab": "Sessão não encontrada. Verifique a aba.",
+    "supportTitle": "Harnesses compatíveis",
+    "supportOrca": "Host local · sessões nativas, subagentes e relações de despacho",
+    "supportCodex": "Threads locais, relações pai/filho e registros de execução",
+    "supportOpenCode": "Base de sessões v2, associada a despachos Orca sem ambiguidade",
+    "supportDsh": "Objetivos, despachos de equipe e árvores de tarefas; snapshot de créditos opcional",
+    "supportAntigravity": "Sessões recentes e histórico parcial; inicia o aplicativo no Windows",
+    "supportTrae": "Rollouts, prompts, respostas e logs de ferramentas do Trae CLI 2.0",
+    "supportQoder": "Transcrições de projeto, mensagens recentes e chamadas de ferramentas do Qoder CLI e Qoder CN",
+    "supportPr": "Precisa de outro harness? PRs são bem-vindas.",
+    "supportRepo": "Repositório no GitHub",
+    "supportGuide": "Guia de integração",
+    "supportPrLink": "Abrir uma PR",
+    "showCurrent": "Mostrar sessão atual",
+    "deviceLoading": "Carregando…"
   },
   "ru": {
+    "dshBridgeTitle": "Дополнительный плагин DSH",
+    "dshBridgeStates": [
+      "Онлайн",
+      "Офлайн",
+      "Не установлен",
+      "Несовместим"
+    ],
+    "dshBridgeVersion": "Версия",
+    "dshBridgeOptionalHint": "Необязательно: установите dsh-agent-tree, чтобы открывать нужную сессию DSH по стрелке в строке сессии. Без него сессии, цели, команды и деревья задач DSH работают как прежде.",
+    "dshBridgeGet": "dsh-agent-tree — отдельный проект, ещё не опубликованный в npm или в магазине плагинов. Возьмите локальный пакет из папки проекта dsh-agent-tree: каталог с исходниками или .tgz, созданный через npm pack. Шаги ниже проверены на DSH 0.3.0.",
+    "dshBridgeSteps": [
+      "Установка: выполните dsh plugin --profile web add link:<локальный-путь-к-dsh-agent-tree> -w (для профиля рабочего стола укажите desktop или путь к .tgz). В DSH также можно открыть «Плагины», выбрать «Добавить плагин», вставить локальный абсолютный путь и установить.",
+      "Включение: только что установленный пакет выбран по умолчанию. Если он выключен, включите dsh-agent-tree в разделе «Плагины» DSH или нажмите «Включить сейчас» после установки.",
+      "Перезагрузка: при включённом HMR изменения применяются без перезапуска; иначе перезапустите DSH (или заново откройте настольное приложение) и обновите Agent Tree.",
+      "Проверка онлайн: состояние должно стать «Онлайн» в течение 6 секунд и показать версию. Плагин обновляет status.json каждые 2 секунды, а Agent Tree синхронизирует снимок каждые 4 секунды.",
+      "Проверка стрелки: раскройте DSH, наведите курсор на строку сессии и нажмите стрелку справа; DSH должен переключиться на эту сессию."
+    ],
+    "dshBridgeTroubleshootTitle": "Устранение неполадок",
+    "dshBridgeTroubleshoot": [
+      "«Не установлен»: убедитесь, что dsh-agent-tree установлен и включён в используемом профиле DSH, перезапустите DSH и подождите два цикла обновления.",
+      "«Офлайн»: проверьте, что DSH запущен и плагин включён; если офлайн сохраняется, перезапустите DSH и повторите.",
+      "«Несовместим»: установите версию dsh-agent-tree, совместимую с вашим DSH и протоколом v1, затем перезагрузите DSH.",
+      "Нет стрелки или переключения: сначала убедитесь, что состояние «Онлайн», а целевая сессия существует и не архивирована; плагин только переходит к сессии и никогда не разархивирует и не создаёт её.",
+      "Удаление плагина не останавливает базовый мониторинг. Если ошибка остаётся, отключите или удалите его в «Плагинах» DSH и установите заново из локального пакета."
+    ],
+    "dshBridgePrivacyTitle": "Конфиденциальность и обмен",
+    "dshBridgePrivacy": "Только локальный файловый IPC в $DSH_HOME/dsh-agent-tree (по умолчанию ~/.dsh/dsh-agent-tree): без прослушиваемого порта, ключей и текста чатов. В запросах только протокол v1, случайный nonce, время и идентификаторы сессии и родителя. Сервер обрабатывает лишь свежие корректные запросы (не старше 8 секунд), отклоняет повторы, предпочитает самый новый и атомарно заменяет UTF-8 JSON через временные файлы. Разрешена только навигация: никаких произвольных команд, путей или сети.Фиксированные файлы в этой папке — status.json, request.json и response.json.",
+    "dshBridgeOpenFail": [
+      "Не удалось открыть сессию в DSH: плагин dsh-agent-tree не установлен. Следуйте шагам в настройках Agent Tree.",
+      "Не удалось открыть сессию в DSH: плагин dsh-agent-tree офлайн. Откройте DSH, убедитесь, что плагин включён, и повторите.",
+      "Не удалось открыть сессию в DSH: версия dsh-agent-tree несовместима. Обновите её до версии с протоколом v1 и перезагрузите DSH.",
+      "Не удалось открыть сессию в DSH: проверьте, что DSH запущен и целевая сессия существует. Плагин никогда не разархивирует и не создаёт сессии."
+    ],
+    "workerCounts": [
+      "мыслей",
+      "вызовов",
+      "чтений",
+      "поисков",
+      "ошибок"
+    ],
     "deviceTitle": "Удалённые сеансы",
     "deviceHelp": "По умолчанию видны названия, статусы и последние ответы сопряжённых устройств. Снимите флажок, чтобы остановить чтение.",
     "alertTitle": "Предупреждения",
@@ -825,9 +1297,63 @@ export const languages = {
     "reorder": "Перетащите или используйте ↑ ↓",
     "clear": "Убрать завершённые и прерванные сеансы",
     "jump": "Открыть в приложении",
-    "noTab": "Сеанс не найден. Проверьте вкладку."
+    "noTab": "Сеанс не найден. Проверьте вкладку.",
+    "supportTitle": "Поддерживаемые Harness",
+    "supportOrca": "Локальный хост · нативные сессии, субагенты и связи делегирования",
+    "supportCodex": "Локальные потоки, связи родитель/потомок и журналы выполнения",
+    "supportOpenCode": "База сессий v2 с однозначным сопоставлением делегирований Orca",
+    "supportDsh": "Цели, командные поручения и деревья задач; необязательный снимок кредитов",
+    "supportAntigravity": "Недавние сессии и частичная история; запуск приложения в Windows",
+    "supportTrae": "Роллауты, запросы, ответы и журналы инструментов Trae CLI 2.0",
+    "supportQoder": "Диалоги проектов, последние сообщения и вызовы инструментов Qoder CLI и Qoder CN",
+    "supportPr": "Нужен другой Harness? PR приветствуются.",
+    "supportRepo": "Репозиторий GitHub",
+    "supportGuide": "Руководство по интеграции",
+    "supportPrLink": "Отправить PR",
+    "showCurrent": "Показывать текущую сессию",
+    "deviceLoading": "Загрузка…"
   },
   "tr": {
+    "dshBridgeTitle": "DSH yardımcı eklentisi",
+    "dshBridgeStates": [
+      "Çevrimiçi",
+      "Çevrimdışı",
+      "Kurulu değil",
+      "Uyumsuz"
+    ],
+    "dshBridgeVersion": "Sürüm",
+    "dshBridgeOptionalHint": "İsteğe bağlı: dsh-agent-tree kurulursa bir oturum satırındaki oktan ilgili DSH oturumu açılabilir. Kurulmazsa DSH oturumları, hedefler, ekipler ve görev ağaçları çalışmaya devam eder.",
+    "dshBridgeGet": "dsh-agent-tree ayrı bir projedir; henüz npm veya bir eklenti mağazasında yayımlanmadı. Yerel paketi dsh-agent-tree proje klasörünüzden kaynak dizini ya da npm pack ile üretilmiş .tgz olarak alın. Aşağıdaki adımlar DSH 0.3.0 ile doğrulandı.",
+    "dshBridgeSteps": [
+      "Kurulum: dsh plugin --profile web add link:<dsh-agent-tree-yerel-yolu> -w komutunu çalıştırın (masaüstü profili için desktop kullanın ya da .tgz yolunu verin). DSH'de Eklentiler'i açıp Eklenti ekle'yi seçerek yerel mutlak yolu yapıştırıp da kurabilirsiniz.",
+      "Etkinleştirme: yeni kurulan paket varsayılan olarak seçilidir. Kapalıysa DSH Eklentiler'de dsh-agent-tree'yi açın veya kurulumdan sonra Şimdi etkinleştir'i seçin.",
+      "Yeniden yükleme: HMR açıksa değişiklik yeniden başlatmadan uygulanır; değilse DSH'yi yeniden başlatın (veya masaüstü uygulamasını yeniden açın), ardından Agent Tree'yi yenileyin.",
+      "Çevrimiçi doğrulama: durum 6 saniye içinde Çevrimiçi olmalı ve sürüm görünmelidir. Yardımcı eklenti status.json'ı 2 saniyede bir, Agent Tree anlık görüntüyü 4 saniyede bir yeniler.",
+      "Oku test etme: DSH'yi genişletin, bir oturum satırının üzerine gelin ve sağdaki oka tıklayın; DSH o oturuma geçmelidir."
+    ],
+    "dshBridgeTroubleshootTitle": "Sorun giderme",
+    "dshBridgeTroubleshoot": [
+      "Kurulu değil: dsh-agent-tree'nin gerçekten kullandığınız DSH profilinde kurulu ve etkin olduğunu doğrulayın, DSH'yi yeniden başlatın ve iki yenileme döngüsü bekleyin.",
+      "Çevrimdışı: DSH'nin çalıştığını ve eklentinin etkin olduğunu doğrulayın; öyle kalırsa DSH'yi yeniden başlatıp tekrar deneyin.",
+      "Uyumsuz: DSH sürümünüz ve protokol v1 ile uyumlu bir dsh-agent-tree sürümü kurun, ardından DSH'yi yeniden yükleyin.",
+      "Ok yok veya geçiş yok: önce durumun Çevrimiçi olduğunu ve hedef oturumun var olup arşivlenmediğini doğrulayın; yardımcı eklenti yalnızca gezinir, arşivden çıkarmaz veya oturum oluşturmaz.",
+      "Yardımcı eklentiyi kaldırmak temel izlemeyi durdurmaz. Geçiş sürekli başarısızsa DSH Eklentiler'de devre dışı bırakıp veya kaldırıp yerel paketten yeniden kurun."
+    ],
+    "dshBridgePrivacyTitle": "Gizlilik ve aktarım",
+    "dshBridgePrivacy": "Yalnızca $DSH_HOME/dsh-agent-tree (varsayılan ~/.dsh/dsh-agent-tree) altında yerel dosya IPC'si: dinleme portu, anahtar ve sohbet metni yoktur. İsteklerde protokol v1, rastgele nonce, zaman damgası, oturum ve üst ID bulunur. Sunucu yalnızca 8 saniye içindeki geçerli yeni istekleri işler, tekrarları reddeder, en yenisini tercih eder ve UTF-8 JSON dosyalarını geçici dosyalarla atomik olarak değiştirir. Yalnızca gezinme izinlidir: rastgele komut, yol veya ağ erişimi yasaktır.Bu klasördeki sabit dosyalar status.json, request.json ve response.json.",
+    "dshBridgeOpenFail": [
+      "Bu oturum DSH'de açılamadı: dsh-agent-tree yardımcı eklentisi kurulu değil. Agent Tree ayarlarındaki adımları izleyin.",
+      "Bu oturum DSH'de açılamadı: dsh-agent-tree yardımcı eklentisi çevrimdışı. DSH'yi açın, eklentinin etkin olduğunu doğrulayın ve tekrar deneyin.",
+      "Bu oturum DSH'de açılamadı: dsh-agent-tree sürümü uyumsuz. Protokol v1 destekleyen bir sürüme güncelleyip DSH'yi yeniden yükleyin.",
+      "Bu oturum DSH'de açılamadı: DSH'nin çalıştığını ve hedef oturumun var olduğunu doğrulayın. Yardımcı eklenti arşivden çıkarmaz veya oturum oluşturmaz."
+    ],
+    "workerCounts": [
+      "düşünce",
+      "araç",
+      "okuma",
+      "arama",
+      "hata"
+    ],
     "deviceTitle": "Uzak oturumlar",
     "deviceHelp": "Eşlenen cihazların başlıkları, durumları ve son yanıtları varsayılan olarak gösterilir. Okumayı durdurmak için işareti kaldırın.",
     "alertTitle": "Oturum uyarıları",
@@ -917,9 +1443,63 @@ export const languages = {
     "reorder": "Sıralamak için sürükleyin veya ↑ ↓ kullanın",
     "clear": "Biten ve kesilen oturumları gizle",
     "jump": "Uygulamada aç",
-    "noTab": "Oturum bulunamadı. Sekmeyi kontrol edin."
+    "noTab": "Oturum bulunamadı. Sekmeyi kontrol edin.",
+    "supportTitle": "Desteklenen Harness'ler",
+    "supportOrca": "Yerel ana makine · yerel oturumlar, alt ajanlar ve görev ilişkileri",
+    "supportCodex": "Yerel iş parçacıkları, ebeveyn/çocuk ilişkileri ve çalıştırma günlükleri",
+    "supportOpenCode": "v2 oturum veritabanı, Orca görevleriyle benzersiz eşleşme",
+    "supportDsh": "Hedefler, takım görevleri ve görev ağaçları; isteğe bağlı kredi anlık görüntüsü",
+    "supportAntigravity": "Son oturumlar ve kısmi geçmiş; Windows'ta uygulamayı başlatır",
+    "supportTrae": "Trae CLI 2.0 rollout'ları, istemleri, yanıtları ve araç günlükleri",
+    "supportQoder": "Qoder CLI ve Qoder CN proje dökümleri, son mesajlar ve araç çağrıları",
+    "supportPr": "Başka bir harness mi gerekiyor? PR'lar memnuniyetle karşılanır.",
+    "supportRepo": "GitHub deposu",
+    "supportGuide": "Entegrasyon kılavuzu",
+    "supportPrLink": "PR gönder",
+    "showCurrent": "Geçerli oturumu göster",
+    "deviceLoading": "Yükleniyor…"
   },
   "id": {
+    "dshBridgeTitle": "Plugin pendamping DSH",
+    "dshBridgeStates": [
+      "Online",
+      "Offline",
+      "Belum terpasang",
+      "Tidak kompatibel"
+    ],
+    "dshBridgeVersion": "Versi",
+    "dshBridgeOptionalHint": "Opsional: pasang dsh-agent-tree agar panah pada baris sesi dapat membuka sesi DSH yang sesuai. Tanpanya, sesi, tujuan, tim, dan pohon tugas DSH tetap berfungsi.",
+    "dshBridgeGet": "dsh-agent-tree adalah proyek terpisah dan belum diterbitkan di npm atau marketplace plugin. Dapatkan paket lokal dari folder proyek dsh-agent-tree Anda berupa direktori sumber atau .tgz dari npm pack. Langkah di bawah telah diverifikasi pada DSH 0.3.0.",
+    "dshBridgeSteps": [
+      "Pasang: jalankan dsh plugin --profile web add link:<path-lokal-dsh-agent-tree> -w (gunakan desktop untuk profil desktop, atau berikan path .tgz). Di DSH Anda juga dapat membuka Plugins, memilih Add plugin, menempelkan path absolut lokal, lalu memasangnya.",
+      "Aktifkan: paket yang baru dipasang dipilih secara bawaan. Jika mati, aktifkan dsh-agent-tree di halaman Plugins DSH atau pilih Aktifkan sekarang setelah memasang.",
+      "Muat ulang: bila HMR aktif perubahan langsung berlaku; jika tidak, mulai ulang DSH (atau buka ulang aplikasi desktop), lalu segarkan Agent Tree.",
+      "Pastikan online: status ini harus menjadi Online dalam 6 detik dan menampilkan versi. Plugin pendamping memperbarui status.json setiap 2 detik; Agent Tree menyinkronkan snapshot setiap 4 detik.",
+      "Uji panah: buka grup DSH, arahkan kursor ke baris sesi, dan klik panah di kanannya; DSH harus beralih ke sesi tersebut."
+    ],
+    "dshBridgeTroubleshootTitle": "Pemecahan masalah",
+    "dshBridgeTroubleshoot": [
+      "Belum terpasang: pastikan dsh-agent-tree terpasang dan aktif di profil DSH yang benar-benar Anda gunakan, mulai ulang DSH, lalu tunggu dua siklus penyegaran.",
+      "Offline: pastikan DSH berjalan dan plugin aktif; jika tetap offline, mulai ulang DSH dan coba lagi.",
+      "Tidak kompatibel: pasang versi dsh-agent-tree yang kompatibel dengan DSH Anda dan protokol v1, lalu muat ulang DSH.",
+      "Tidak ada panah atau tidak berpindah: pastikan status Online dan sesi tujuan masih ada serta tidak diarsipkan; plugin pendamping hanya bernavigasi dan tidak pernah membatalkan arsip atau membuat sesi.",
+      "Menghapus plugin pendamping tidak menghentikan pemantauan dasar. Jika navigasi tetap gagal, nonaktifkan atau hapus di halaman Plugins DSH lalu pasang ulang dari paket lokal."
+    ],
+    "dshBridgePrivacyTitle": "Privasi dan transportasi",
+    "dshBridgePrivacy": "Hanya IPC berkas lokal di $DSH_HOME/dsh-agent-tree (bawaan ~/.dsh/dsh-agent-tree): tanpa port mendengarkan, tanpa kunci, dan tanpa teks obrolan. Permintaan hanya berisi protokol v1, nonce acak, stempel waktu, serta ID sesi dan induk. Server hanya memproses permintaan valid yang segar (8 detik), menolak pengulangan, mengutamakan permintaan terbaru, dan mengganti berkas JSON UTF-8 secara atomik lewat berkas sementara. Hanya navigasi yang diizinkan: tidak ada perintah, path, atau akses jaringan sembarangan.Berkas tetap di folder itu adalah status.json, request.json, dan response.json.",
+    "dshBridgeOpenFail": [
+      "Tidak dapat membuka sesi ini di DSH: plugin pendamping dsh-agent-tree belum terpasang. Ikuti langkah di pengaturan Agent Tree.",
+      "Tidak dapat membuka sesi ini di DSH: plugin pendamping dsh-agent-tree offline. Buka DSH, pastikan plugin aktif, lalu coba lagi.",
+      "Tidak dapat membuka sesi ini di DSH: versi dsh-agent-tree tidak kompatibel. Perbarui ke versi yang mendukung protokol v1 dan muat ulang DSH.",
+      "Tidak dapat membuka sesi ini di DSH: pastikan DSH berjalan dan sesi tujuan masih ada. Plugin pendamping tidak pernah membatalkan arsip atau membuat sesi."
+    ],
+    "workerCounts": [
+      "pemikiran",
+      "alat",
+      "baca",
+      "pencarian",
+      "gagal"
+    ],
     "deviceTitle": "Sesi jarak jauh",
     "deviceHelp": "Judul, status, dan balasan terakhir perangkat yang dipasangkan tampil otomatis. Hapus centang untuk berhenti membaca.",
     "alertTitle": "Peringatan sesi",
@@ -1009,9 +1589,63 @@ export const languages = {
     "reorder": "Seret atau gunakan ↑ ↓ untuk mengurutkan",
     "clear": "Sembunyikan sesi selesai dan terputus",
     "jump": "Buka di aplikasi",
-    "noTab": "Sesi tidak ditemukan. Periksa tab."
+    "noTab": "Sesi tidak ditemukan. Periksa tab.",
+    "supportTitle": "Harness yang didukung",
+    "supportOrca": "Host lokal · sesi native, subagen, dan relasi penugasan",
+    "supportCodex": "Thread lokal, relasi induk/anak, dan log eksekusi",
+    "supportOpenCode": "Basis data sesi v2, dicocokkan ke penugasan Orca bila unik",
+    "supportDsh": "Tujuan, penugasan tim, dan pohon tugas; snapshot kredit opsional",
+    "supportAntigravity": "Sesi terbaru dan sebagian riwayat; meluncurkan aplikasi di Windows",
+    "supportTrae": "Rollout, prompt, balasan, dan log alat Trae CLI 2.0",
+    "supportQoder": "Transkrip proyek, pesan terbaru, dan panggilan alat Qoder CLI dan Qoder CN",
+    "supportPr": "Butuh harness lain? PR sangat diterima.",
+    "supportRepo": "Repositori GitHub",
+    "supportGuide": "Panduan integrasi",
+    "supportPrLink": "Kirim PR",
+    "showCurrent": "Tampilkan sesi saat ini",
+    "deviceLoading": "Memuat…"
   },
   "hi": {
+    "dshBridgeTitle": "DSH साथी प्लगइन",
+    "dshBridgeStates": [
+      "ऑनलाइन",
+      "ऑफ़लाइन",
+      "इंस्टॉल नहीं",
+      "असंगत"
+    ],
+    "dshBridgeVersion": "संस्करण",
+    "dshBridgeOptionalHint": "वैकल्पिक: dsh-agent-tree इंस्टॉल करने पर सत्र पंक्ति के तीर से संबंधित DSH सत्र खोला जा सकता है। इसके बिना भी DSH सत्र, लक्ष्य, टीम और कार्य-वृक्ष की निगरानी चलती रहती है।",
+    "dshBridgeGet": "dsh-agent-tree एक अलग प्रोजेक्ट है और अभी npm या किसी प्लगइन मार्केटप्लेस पर प्रकाशित नहीं है। स्थानीय पैकेज अपने dsh-agent-tree प्रोजेक्ट फ़ोल्डर से स्रोत निर्देशिका के रूप में या npm pack से बने .tgz के रूप में लें। नीचे के चरण DSH 0.3.0 पर जाँचे गए हैं।",
+    "dshBridgeSteps": [
+      "इंस्टॉल: dsh plugin --profile web add link:<dsh-agent-tree-का-स्थानीय-पथ> -w चलाएँ (डेस्कटॉप प्रोफ़ाइल के लिए desktop उपयोग करें, या .tgz पथ दें)। DSH में Plugins खोलकर Add plugin चुनें, स्थानीय निरपेक्ष पथ चिपकाकर इंस्टॉल भी कर सकते हैं।",
+      "सक्षम करें: नया इंस्टॉल किया गया बंडल डिफ़ॉल्ट रूप से चयनित रहता है। यदि बंद हो, तो DSH Plugins में dsh-agent-tree चालू करें या इंस्टॉल के बाद Enable now चुनें।",
+      "पुनः लोड: HMR सक्षम हो तो बदलाव बिना पुनः आरंभ लागू होता है; अन्यथा DSH (या डेस्कटॉप ऐप) पुनः आरंभ करें और Agent Tree रीफ़्रेश करें।",
+      "ऑनलाइन पुष्टि: 6 सेकंड में यह स्थिति ऑनलाइन होनी चाहिए और संस्करण दिखना चाहिए। साथी प्लगइन हर 2 सेकंड में status.json अपडेट करता है; Agent Tree हर 4 सेकंड में स्नैपशॉट सिंक करता है।",
+      "तीर जाँचें: DSH समूह खोलें, किसी सत्र पंक्ति पर माउस लाएँ और दाईं ओर के तीर पर क्लिक करें; DSH उसी सत्र पर जाना चाहिए।"
+    ],
+    "dshBridgeTroubleshootTitle": "समस्या निवारण",
+    "dshBridgeTroubleshoot": [
+      "इंस्टॉल नहीं: जाँचें कि dsh-agent-tree आपके वास्तविक DSH प्रोफ़ाइल में इंस्टॉल और सक्षम है, DSH पुनः आरंभ करें और दो रीफ़्रेश चक्र प्रतीक्षा करें।",
+      "ऑफ़लाइन: जाँचें कि DSH चल रहा है और प्लगइन सक्षम है; ऑफ़लाइन रहने पर DSH पुनः आरंभ करके फिर प्रयास करें।",
+      "असंगत: अपने DSH और प्रोटोकॉल v1 के अनुकूल dsh-agent-tree संस्करण इंस्टॉल करें, फिर DSH पुनः लोड करें।",
+      "तीर नहीं या स्विच नहीं: पहले सुनिश्चित करें कि स्थिति ऑनलाइन है और लक्ष्य सत्र मौजूद व अनार्काइव्ड है; साथी प्लगइन केवल नेविगेट करता है, अर्काइव नहीं हटाता और नया सत्र नहीं बनाता।",
+      "साथी प्लगइन हटाने से बुनियादी निगरानी नहीं रुकती। नेविगेशन बार-बार विफल हो तो DSH Plugins में इसे बंद या हटाएँ और स्थानीय पैकेज से पुनः इंस्टॉल करें।"
+    ],
+    "dshBridgePrivacyTitle": "गोपनीयता और संचार",
+    "dshBridgePrivacy": "केवल $DSH_HOME/dsh-agent-tree (डिफ़ॉल्ट ~/.dsh/dsh-agent-tree) के अंतर्गत स्थानीय फ़ाइल IPC: कोई सुनने वाला पोर्ट, कुंजी या चैट पाठ नहीं। अनुरोध में प्रोटोकॉल v1, यादृच्छिक nonce, समय, सत्र ID और पैरेंट ID होते हैं। सर्वर केवल 8 सेकंड के भीतर के ताज़ा वैध अनुरोध संसाधित करता है, दोहराव अस्वीकार करता है, नवीनतम को प्राथमिकता देता है और UTF-8 JSON फ़ाइलों को अस्थायी फ़ाइलों से परमाणु रूप से बदलता है। केवल नेविगेशन की अनुमति है; मनमाने कमांड, पथ या नेटवर्क पहुँच प्रतिबंधित हैं।उस फ़ोल्डर की निश्चित फ़ाइलें status.json, request.json और response.json हैं।",
+    "dshBridgeOpenFail": [
+      "DSH में यह सत्र नहीं खुल सका: dsh-agent-tree साथी प्लगइन इंस्टॉल नहीं है। Agent Tree सेटिंग्स के चरणों का पालन करें।",
+      "DSH में यह सत्र नहीं खुल सका: dsh-agent-tree साथी प्लगइन ऑफ़लाइन है। DSH खोलें, प्लगइन सक्षम होने की पुष्टि करें और फिर प्रयास करें।",
+      "DSH में यह सत्र नहीं खुल सका: dsh-agent-tree संस्करण असंगत है। प्रोटोकॉल v1 वाले संस्करण पर अपडेट कर DSH पुनः लोड करें।",
+      "DSH में यह सत्र नहीं खुल सका: पुष्टि करें कि DSH चल रहा है और लक्ष्य सत्र मौजूद है। साथी प्लगइन अर्काइव नहीं हटाता या नया सत्र नहीं बनाता।"
+    ],
+    "workerCounts": [
+      "विचार",
+      "टूल",
+      "पठन",
+      "खोज",
+      "विफल"
+    ],
     "deviceTitle": "दूरस्थ सत्र",
     "deviceHelp": "जुड़े उपकरणों के शीर्षक, स्थिति और अंतिम उत्तर अपने आप दिखते हैं। पढ़ना रोकने के लिए चयन हटाएँ।",
     "alertTitle": "सत्र चेतावनी",
@@ -1101,9 +1735,63 @@ export const languages = {
     "reorder": "क्रम बदलने के लिए खींचें या ↑ ↓ दबाएँ",
     "clear": "पूर्ण और बाधित सत्र हटाएँ",
     "jump": "ऐप में खोलें",
-    "noTab": "सत्र नहीं मिला। टैब जाँचें।"
+    "noTab": "सत्र नहीं मिला। टैब जाँचें।",
+    "supportTitle": "समर्थित Harness",
+    "supportOrca": "स्थानीय होस्ट · मूल सत्र, सबएजेंट और प्रेषण संबंध",
+    "supportCodex": "स्थानीय थ्रेड्स, माता-पिता/संतान संबंध और निष्पादन लॉग",
+    "supportOpenCode": "v2 सत्र डेटाबेस, स्पष्ट Orca प्रेषण से मिलान",
+    "supportDsh": "लक्ष्य, टीम प्रेषण और कार्य ट्री; वैकल्पिक क्रेडिट स्नैपशॉट",
+    "supportAntigravity": "हाल के सत्र और आंशिक इतिहास; Windows पर ऐप खोलता है",
+    "supportTrae": "Trae CLI 2.0 रोलआउट, प्रॉम्प्ट, उत्तर और टूल लॉग",
+    "supportQoder": "Qoder CLI और Qoder CN प्रोजेक्ट ट्रांसक्रिप्ट, हाल के संदेश और टूल कॉल",
+    "supportPr": "कोई नया harness चाहिए? PR का स्वागत है।",
+    "supportRepo": "GitHub रिपॉज़िटरी",
+    "supportGuide": "इंटीग्रेशन गाइड",
+    "supportPrLink": "PR भेजें",
+    "showCurrent": "वर्तमान सत्र दिखाएँ",
+    "deviceLoading": "लोड हो रहा है…"
   },
   "bn": {
+    "dshBridgeTitle": "DSH সহায়ক প্লাগইন",
+    "dshBridgeStates": [
+      "অনলাইন",
+      "অফলাইন",
+      "ইনস্টল নেই",
+      "অসঙ্গত"
+    ],
+    "dshBridgeVersion": "সংস্করণ",
+    "dshBridgeOptionalHint": "ঐচ্ছিক: dsh-agent-tree ইনস্টল করলে সেশনের সারির তীর দিয়ে সংশ্লিষ্ট DSH সেশন খোলা যায়। এটি ছাড়াও DSH সেশন, লক্ষ্য, দল ও কাজের গাছের পর্যবেক্ষণ চালু থাকে।",
+    "dshBridgeGet": "dsh-agent-tree একটি আলাদা প্রকল্প এবং এখনও npm বা প্লাগইন মার্কেটপ্লেসে প্রকাশিত হয়নি। আপনার dsh-agent-tree প্রকল্প ফোল্ডার থেকে স্থানীয় প্যাকেজটি সোর্স ডিরেক্টরি বা npm pack-এর .tgz হিসেবে নিন। নিচের ধাপগুলো DSH 0.3.0-এ যাচাই করা হয়েছে।",
+    "dshBridgeSteps": [
+      "ইনস্টল: dsh plugin --profile web add link:<dsh-agent-tree-এর-স্থানীয়-পথ> -w চালান (ডেস্কটপ প্রোফাইলের জন্য desktop ব্যবহার করুন, অথবা .tgz পথ দিন)। DSH-এর Plugins খুলে Add plugin বেছে স্থানীয় পরম পথ পেস্ট করেও ইনস্টল করা যায়।",
+      "সক্রিয় করুন: নতুন ইনস্টল করা বান্ডেল ডিফল্টে নির্বাচিত থাকে। বন্ধ থাকলে DSH Plugins-এ dsh-agent-tree চালু করুন অথবা ইনস্টলের পরে Enable now বেছে নিন।",
+      "পুনরায় লোড: HMR চালু থাকলে পরিবর্তন পুনরায় শুরু ছাড়াই কাজ করে; না থাকলে DSH (বা ডেস্কটপ অ্যাপ) পুনরায় শুরু করে Agent Tree রিফ্রেশ করুন।",
+      "অনলাইন নিশ্চিত করুন: 6 সেকেন্ডের মধ্যে এই অবস্থা অনলাইন হয়ে সংস্করণ দেখাতে হবে। সহায়ক প্লাগইন প্রতি 2 সেকেন্ডে status.json এবং Agent Tree প্রতি 4 সেকেন্ডে স্ন্যাপশট হালনাগাদ করে।",
+      "তীর পরীক্ষা করুন: DSH খুলে একটি সেশন সারিতে মাউস নিয়ে ডানদিকের তীরে ক্লিক করুন; DSH সেই সেশনে যাবে।"
+    ],
+    "dshBridgeTroubleshootTitle": "সমস্যা সমাধান",
+    "dshBridgeTroubleshoot": [
+      "ইনস্টল নেই: আপনি যে DSH প্রোফাইল ব্যবহার করেন সেখানে dsh-agent-tree ইনস্টল ও সক্রিয় আছে কি না দেখুন, DSH পুনরায় শুরু করে দুটি রিফ্রেশ চক্র অপেক্ষা করুন।",
+      "অফলাইন: DSH চলছে এবং প্লাগইন সক্রিয় আছে কি না দেখুন; অফলাইন থাকলে DSH পুনরায় শুরু করে আবার চেষ্টা করুন।",
+      "অসঙ্গত: আপনার DSH ও প্রোটোকল v1-এর সঙ্গে সামঞ্জস্যপূর্ণ dsh-agent-tree সংস্করণ ইনস্টল করে DSH পুনরায় লোড করুন।",
+      "তীর নেই বা সেশনে যায় না: আগে নিশ্চিত করুন অবস্থা অনলাইন এবং লক্ষ্য সেশন বিদ্যমান ও আর্কাইভ করা নেই; সহায়ক প্লাগইন শুধু নেভিগেট করে, আর্কাইভ খোলে না বা সেশন তৈরি করে না।",
+      "সহায়ক প্লাগইন সরালে মৌলিক পর্যবেক্ষণ বন্ধ হয় না। নেভিগেশন বারবার ব্যর্থ হলে DSH Plugins-এ নিষ্ক্রিয় বা আনইনস্টল করে স্থানীয় প্যাকেজ থেকে আবার ইনস্টল করুন।"
+    ],
+    "dshBridgePrivacyTitle": "গোপনীয়তা ও যোগাযোগ",
+    "dshBridgePrivacy": "শুধু $DSH_HOME/dsh-agent-tree (ডিফল্ট ~/.dsh/dsh-agent-tree)-এর অধীনে স্থানীয় ফাইল IPC: কোনো শোনা পোর্ট, কী বা চ্যাট টেক্সট নেই। অনুরোধে প্রোটোকল v1, র‍্যান্ডম nonce, সময়, সেশন ও প্যারেন্ট ID থাকে। সার্ভার কেবল 8 সেকেন্ডের মধ্যে আসা বৈধ নতুন অনুরোধ প্রক্রিয়া করে, পুনরাবৃত্তি প্রত্যাখ্যান করে, নতুনটিকে অগ্রাধিকার দেয় এবং অস্থায়ী ফাইলের মাধ্যমে UTF-8 JSON পারমাণবিকভাবে প্রতিস্থাপন করে। কেবল নেভিগেশন অনুমোদিত; যেকোনো কমান্ড, পথ বা নেটওয়ার্ক অ্যাক্সেস নিষিদ্ধ।ওই ফোল্ডারের নির্দিষ্ট ফাইলগুলো status.json, request.json ও response.json।",
+    "dshBridgeOpenFail": [
+      "DSH-এ এই সেশন খোলা যায়নি: dsh-agent-tree সহায়ক প্লাগইন ইনস্টল নেই। Agent Tree সেটিংসের ধাপ অনুসরণ করুন।",
+      "DSH-এ এই সেশন খোলা যায়নি: dsh-agent-tree সহায়ক প্লাগইন অফলাইন। DSH খুলে প্লাগইন সক্রিয় আছে নিশ্চিত করে আবার চেষ্টা করুন।",
+      "DSH-এ এই সেশন খোলা যায়নি: dsh-agent-tree সংস্করণ অসঙ্গত। প্রোটোকল v1 সমর্থনকারী সংস্করণে হালনাগাদ করে DSH পুনরায় লোড করুন।",
+      "DSH-এ এই সেশন খোলা যায়নি: DSH চলছে এবং লক্ষ্য সেশন আছে কি না নিশ্চিত করুন। সহায়ক প্লাগইন আর্কাইভ খোলে না বা সেশন তৈরি করে না।"
+    ],
+    "workerCounts": [
+      "ভাবনা",
+      "টুল",
+      "পড়া",
+      "অনুসন্ধান",
+      "ব্যর্থ"
+    ],
     "deviceTitle": "দূরবর্তী সেশন",
     "deviceHelp": "জোড়া লাগানো ডিভাইসের শিরোনাম, অবস্থা ও সর্বশেষ উত্তর নিজে থেকেই দেখা যায়। পড়া বন্ধ করতে টিক তুলে দিন।",
     "alertTitle": "সেশন সতর্কতা",
@@ -1193,9 +1881,63 @@ export const languages = {
     "reorder": "ক্রম বদলাতে টানুন বা ↑ ↓ চাপুন",
     "clear": "শেষ ও বাধাগ্রস্ত সেশন লুকান",
     "jump": "অ্যাপে খুলুন",
-    "noTab": "সেশন পাওয়া যায়নি। ট্যাব দেখুন।"
+    "noTab": "সেশন পাওয়া যায়নি। ট্যাব দেখুন।",
+    "supportTitle": "সমর্থিত Harness",
+    "supportOrca": "স্থানীয় হোস্ট · নেটিভ সেশন, সাবএজেন্ট ও ডিসপ্যাচ সম্পর্ক",
+    "supportCodex": "স্থানীয় থ্রেড, পিতা/সন্তান সম্পর্ক ও এক্সিকিউশন লগ",
+    "supportOpenCode": "v2 সেশন ডেটাবেস, অস্পষ্ট নয় এমন Orca ডিসপ্যাচ মিল",
+    "supportDsh": "লক্ষ্য, টিম ডিসপ্যাচ ও কাজের ট্রি; ঐচ্ছিক ক্রেডিট স্ন্যাপশট",
+    "supportAntigravity": "সাম্প্রতিক সেশন ও আংশিক ইতিহাস; Windows-এ অ্যাপ চালু করে",
+    "supportTrae": "Trae CLI 2.0 রোলআউট, প্রম্পট, উত্তর ও টুল লগ",
+    "supportQoder": "Qoder CLI ও Qoder CN প্রকল্প ট্রান্সক্রিপ্ট, সাম্প্রতিক বার্তা ও টুল কল",
+    "supportPr": "নতুন harness দরকার? PR স্বাগত।",
+    "supportRepo": "GitHub রিপোজিটরি",
+    "supportGuide": "ইন্টিগ্রেশন গাইড",
+    "supportPrLink": "PR পাঠান",
+    "showCurrent": "বর্তমান সেশন দেখান",
+    "deviceLoading": "লোড হচ্ছে…"
   },
   "ar": {
+    "dshBridgeTitle": "إضافة DSH المرافقة",
+    "dshBridgeStates": [
+      "متصل",
+      "غير متصل",
+      "غير مثبت",
+      "غير متوافق"
+    ],
+    "dshBridgeVersion": "الإصدار",
+    "dshBridgeOptionalHint": "اختياري: ثبّت dsh-agent-tree لفتح جلسة DSH المطابقة من سهم صف الجلسة. بدونها تبقى جلسات DSH وأهدافها وفرقها وشجرات المهام تعمل.",
+    "dshBridgeGet": "dsh-agent-tree مشروع مستقل ولم يُنشر بعد على npm أو سوق إضافات. احصل على الحزمة المحلية من مجلد مشروع dsh-agent-tree كمجلد مصدر أو كملف .tgz من npm pack. تم التحقق من الخطوات التالية مع DSH 0.3.0.",
+    "dshBridgeSteps": [
+      "التثبيت: شغّل dsh plugin --profile web add link:<path-to-dsh-agent-tree> -w (استخدم desktop لملف تعريف سطح المكتب أو مرّر مسار .tgz). يمكنك أيضًا فتح Plugins في DSH واختيار Add plugin ولصق المسار المحلي المطلق ثم التثبيت.",
+      "التفعيل: الحزمة المثبتة حديثًا محددة افتراضيًا. إن كانت متوقفة ففعّل dsh-agent-tree من Plugins في DSH أو اختر Enable now بعد التثبيت.",
+      "إعادة التحميل: عند تفعيل HMR يُطبق التغيير دون إعادة تشغيل؛ وإلا فأعد تشغيل DSH (أو افتح تطبيق سطح المكتب من جديد) ثم حدّث Agent Tree.",
+      "تأكيد الاتصال: يجب أن تصبح الحالة متصل خلال 6 ثوانٍ مع عرض الإصدار. تحدّث الإضافة status.json كل ثانيتين ويزامن Agent Tree اللقطة كل 4 ثوانٍ.",
+      "اختبار السهم: وسّع DSH ومرّر المؤشر فوق صف جلسة وانقر السهم على يمينه؛ يجب أن ينتقل DSH إلى تلك الجلسة."
+    ],
+    "dshBridgeTroubleshootTitle": "معالجة الأعطال",
+    "dshBridgeTroubleshoot": [
+      "غير مثبت: تأكد من تثبيت dsh-agent-tree وتفعيله في ملف تعريف DSH الذي تستخدمه فعلًا، ثم أعد تشغيل DSH وانتظر دورتين للتحديث.",
+      "غير متصل: تأكد من أن DSH يعمل وأن الإضافة مفعّلة؛ إن بقي غير متصل فأعد تشغيل DSH وحاول مجددًا.",
+      "غير متوافق: ثبّت إصدارًا من dsh-agent-tree متوافقًا مع DSH والبروتوكول v1 ثم أعد تحميل DSH.",
+      "لا سهم أو لا انتقال: تأكد أولًا من أن الحالة متصل وأن الجلسة الهدف ما زالت موجودة وغير مؤرشفة؛ الإضافة تنقل فقط ولا تلغي الأرشفة ولا تنشئ جلسات.",
+      "إزالة الإضافة لا توقف المراقبة الأساسية. إذا استمر فشل الانتقال فعطّلها أو أزل تثبيتها من Plugins في DSH ثم أعد التثبيت من الحزمة المحلية."
+    ],
+    "dshBridgePrivacyTitle": "الخصوصية والنقل",
+    "dshBridgePrivacy": "اتصال IPC محلي بالملفات فقط ضمن $DSH_HOME/dsh-agent-tree (الافتراضي ~/.dsh/dsh-agent-tree): بلا منفذ استماع أو مفاتيح أو نص محادثات. تحمل الطلبات البروتوكول v1 وnonce عشوائيًا ووقتًا ومعرّفات الجلسة والأب. يعالج الخادم الطلبات السليمة الحديثة فقط (خلال 8 ثوانٍ)، ويرفض الإعادة، ويفضّل الأحدث، ويستبدل ملفات JSON بترميز UTF-8 استبدالًا ذريًا عبر ملفات مؤقتة. المسموح هو التنقل فقط: لا أوامر أو مسارات أو وصول شبكي اعتباطي.الملفات الثابتة في ذلك المجلد هي status.json وrequest.json وresponse.json.",
+    "dshBridgeOpenFail": [
+      "تعذر فتح هذه الجلسة في DSH: إضافة dsh-agent-tree غير مثبتة. اتبع خطوات إعداد Agent Tree.",
+      "تعذر فتح هذه الجلسة في DSH: إضافة dsh-agent-tree غير متصلة. افتح DSH وتأكد من تفعيل الإضافة ثم أعد المحاولة.",
+      "تعذر فتح هذه الجلسة في DSH: إصدار dsh-agent-tree غير متوافق. حدّثه إلى إصدار يدعم البروتوكول v1 ثم أعد تحميل DSH.",
+      "تعذر فتح هذه الجلسة في DSH: تأكد من أن DSH يعمل وأن الجلسة الهدف ما زالت موجودة. الإضافة لا تلغي الأرشفة ولا تنشئ جلسات."
+    ],
+    "workerCounts": [
+      "أفكار",
+      "أدوات",
+      "قراءات",
+      "عمليات بحث",
+      "إخفاقات"
+    ],
     "deviceTitle": "الجلسات البعيدة",
     "deviceHelp": "تظهر عناوين الجلسات وحالتها وآخر رد على الأجهزة المقترنة تلقائيًا. أزل التحديد لإيقاف القراءة.",
     "alertTitle": "تنبيهات الجلسة",
@@ -1285,9 +2027,63 @@ export const languages = {
     "reorder": "اسحب لتغيير الترتيب أو استخدم ↑ ↓",
     "clear": "إخفاء الجلسات المنتهية والمنقطعة",
     "jump": "فتح في التطبيق",
-    "noTab": "تعذر العثور على الجلسة. تحقق من علامة التبويب"
+    "noTab": "تعذر العثور على الجلسة. تحقق من علامة التبويب",
+    "supportTitle": "Harness المدعومة",
+    "supportOrca": "المضيف المحلي · الجلسات الأصلية والوكلاء الفرعية وعلاقات الإرسال",
+    "supportCodex": "الخيوط المحلية وعلاقات الأصل/الفرع وسجلات التنفيذ",
+    "supportOpenCode": "قاعدة جلسات v2 مع مطابقة إرسال Orca عند عدم الغموض",
+    "supportDsh": "الأهداف ومهام الفريق وأشجار المهام؛ لقطة أرصدة اختيارية",
+    "supportAntigravity": "الجلسات الحديثة وجزء من السجل؛ يشغّل التطبيق على Windows",
+    "supportTrae": "سجلات Trae CLI 2.0 والمطالبات والردود وسجلات الأدوات",
+    "supportQoder": "نصوص مشاريع Qoder CLI وQoder CN والرسائل الحديثة واستدعاءات الأدوات",
+    "supportPr": "هل تحتاج إلى harness آخر؟ نرحب بطلبات PR.",
+    "supportRepo": "مستودع GitHub",
+    "supportGuide": "دليل التكامل",
+    "supportPrLink": "إرسال PR",
+    "showCurrent": "إظهار الجلسة الحالية",
+    "deviceLoading": "جارٍ التحميل…"
   },
   "ur": {
+    "dshBridgeTitle": "DSH ساتھی پلگ ان",
+    "dshBridgeStates": [
+      "آن لائن",
+      "آف لائن",
+      "انسٹال نہیں",
+      "غیر موافق"
+    ],
+    "dshBridgeVersion": "ورژن",
+    "dshBridgeOptionalHint": "اختیاری: dsh-agent-tree انسٹال کرنے پر سیشن قطار کے تیر سے متعلقہ DSH سیشن کھولا جا سکتا ہے۔ اس کے بغیر بھی DSH سیشنز، اہداف، ٹیمیں اور ٹاسک درخت کی نگرانی جاری رہتی ہے۔",
+    "dshBridgeGet": "dsh-agent-tree ایک الگ پروجیکٹ ہے اور ابھی npm یا پلگ ان مارکیٹ پلیس پر شائع نہیں ہوا۔ مقامی پیکج اپنے dsh-agent-tree پروجیکٹ فولڈر سے سورس ڈائریکٹری یا npm pack سے بنا .tgz کے طور پر حاصل کریں۔ نیچے کے مراحل DSH 0.3.0 پر جانچے گئے ہیں۔",
+    "dshBridgeSteps": [
+      "انسٹال: dsh plugin --profile web add link:<dsh-agent-tree-کا-مقامی-راستہ> -w چلائیں (ڈیسک ٹاپ پروفائل کے لیے desktop استعمال کریں یا .tgz کا راستہ دیں)۔ DSH میں Plugins کھول کر Add plugin منتخب کریں، مقامی مطلق راستہ چسپاں کریں اور انسٹال کر سکتے ہیں۔",
+      "فعال کریں: نیا انسٹال شدہ بنڈل ڈیفالٹ طور پر منتخب ہوتا ہے۔ اگر بند ہو تو DSH Plugins میں dsh-agent-tree آن کریں یا انسٹال کے بعد Enable now منتخب کریں۔",
+      "ری لوڈ: HMR فعال ہو تو تبدیلی بغیر ری اسٹارٹ لاگو ہوتی ہے؛ ورنہ DSH (یا ڈیسک ٹاپ ایپ) دوبارہ شروع کریں اور Agent Tree ریفریش کریں۔",
+      "آن لائن تصدیق: 6 سیکنڈ میں یہ حالت آن لائن ہونی چاہیے اور ورژن دکھانا چاہیے۔ ساتھی پلگ ان ہر 2 سیکنڈ میں status.json اپڈیٹ کرتا ہے اور Agent Tree ہر 4 سیکنڈ میں سنیپ شاٹ ہم آہنگ کرتا ہے۔",
+      "تیر جانچیں: DSH گروپ کھولیں، کسی سیشن قطار پر ماؤس لائیں اور دائیں طرف کے تیر پر کلک کریں؛ DSH اسی سیشن پر منتقل ہونا چاہیے۔"
+    ],
+    "dshBridgeTroubleshootTitle": "مسائل کا حل",
+    "dshBridgeTroubleshoot": [
+      "انسٹال نہیں: جانچیں کہ dsh-agent-tree آپ کے اصل DSH پروفائل میں انسٹال اور فعال ہے، DSH دوبارہ شروع کریں اور دو ریفریش چکر انتظار کریں۔",
+      "آف لائن: جانچیں کہ DSH چل رہا ہے اور پلگ ان فعال ہے؛ اگر آف لائن رہے تو DSH دوبارہ شروع کر کے دوبارہ کوشش کریں۔",
+      "غیر موافق: اپنے DSH اور پروٹوکول v1 کے مطابق dsh-agent-tree ورژن انسٹال کریں، پھر DSH ری لوڈ کریں۔",
+      "تیر نہیں یا تبدیلی نہیں: پہلے یقینی بنائیں کہ حالت آن لائن ہے اور ہدف سیشن موجود اور غیر محفوظ شدہ (unarchived) ہے؛ ساتھی پلگ ان صرف نیویگیشن کرتا ہے، آرکائیو نہیں کھولتا اور نہ نیا سیشن بناتا ہے۔",
+      "ساتھی پلگ ان ہٹانے سے بنیادی نگرانی نہیں رکتی۔ نیویگیشن بار بار ناکام ہو تو DSH Plugins میں اسے بند یا ان انسٹال کریں اور مقامی پیکج سے دوبارہ انسٹال کریں۔"
+    ],
+    "dshBridgePrivacyTitle": "رازداری اور مواصلات",
+    "dshBridgePrivacy": "صرف $DSH_HOME/dsh-agent-tree (ڈیفالٹ ~/.dsh/dsh-agent-tree) کے تحت مقامی فائل IPC: کوئی سننے والا پورٹ، کوئی کنجی اور کوئی چیٹ متن نہیں۔ درخواستوں میں پروٹوکول v1، بے ترتیب nonce، وقت، سیشن ID اور پیرنٹ ID ہوتا ہے۔ سرور صرف 8 سیکنڈ کے اندر آنے والی درست تازہ درخواستیں سنبھالتا ہے، دہرائی مسترد کرتا ہے، تازہ ترین کو ترجیح دیتا ہے اور UTF-8 JSON فائلوں کو عارضی فائلوں کے ذریعے ایٹمک طور پر بدلتا ہے۔ صرف نیویگیشن کی اجازت ہے؛ من مانی کمانڈ، راستے یا نیٹ ورک رسائی ممنوع ہے۔اس فولڈر کی مقررہ فائلیں status.json، request.json اور response.json ہیں۔",
+    "dshBridgeOpenFail": [
+      "DSH میں یہ سیشن نہیں کھل سکا: dsh-agent-tree ساتھی پلگ ان انسٹال نہیں ہے۔ Agent Tree سیٹنگز کے مراحل پر عمل کریں۔",
+      "DSH میں یہ سیشن نہیں کھل سکا: dsh-agent-tree ساتھی پلگ ان آف لائن ہے۔ DSH کھولیں، پلگ ان فعال ہونے کی تصدیق کریں اور دوبارہ کوشش کریں۔",
+      "DSH میں یہ سیشن نہیں کھل سکا: dsh-agent-tree ورژن غیر موافق ہے۔ پروٹوکول v1 والے ورژن پر اپڈیٹ کر کے DSH ری لوڈ کریں۔",
+      "DSH میں یہ سیشن نہیں کھل سکا: تصدیق کریں کہ DSH چل رہا ہے اور ہدف سیشن موجود ہے۔ ساتھی پلگ ان آرکائیو نہیں کھولتا اور نیا سیشن نہیں بناتا۔"
+    ],
+    "workerCounts": [
+      "سوچ",
+      "ٹول",
+      "مطالعہ",
+      "تلاش",
+      "ناکام"
+    ],
     "deviceTitle": "دور دراز سیشن",
     "deviceHelp": "منسلک آلات کے عنوانات، حالت اور تازہ جواب خود بخود دکھتے ہیں۔ پڑھنا روکنے کے لیے نشان ہٹائیں۔",
     "alertTitle": "سیشن کے انتباہات",
@@ -1377,6 +2173,20 @@ export const languages = {
     "reorder": "ترتیب بدلنے کے لیے گھسیٹیں یا ↑ ↓ استعمال کریں",
     "clear": "مکمل اور منقطع سیشن چھپائیں",
     "jump": "ایپ میں کھولیں",
-    "noTab": "سیشن نہیں ملا۔ ٹیب دیکھیں"
+    "noTab": "سیشن نہیں ملا۔ ٹیب دیکھیں",
+    "supportTitle": "معاون Harness",
+    "supportOrca": "مقامی میزبان · مقامی سیشنز، ذیلی ایجنٹس اور تفویض تعلقات",
+    "supportCodex": "مقامی تھریڈز، والد/اولاد تعلقات اور عمل کے لاگز",
+    "supportOpenCode": "v2 سیشن ڈیٹابیس، غیر مبہم Orca تفویض سے مطابقت",
+    "supportDsh": "اہداف، ٹیم تفویض اور ٹاسک درخت؛ اختیاری کریڈٹ اسنیپ شاٹ",
+    "supportAntigravity": "حالیہ سیشنز اور جزوی تاریخ؛ Windows پر ایپ کھولتا ہے",
+    "supportTrae": "Trae CLI 2.0 رول آؤٹس، پرامپٹس، جوابات اور ٹول لاگز",
+    "supportQoder": "Qoder CLI اور Qoder CN پروجیکٹ ٹرانسکرپٹس، حالیہ پیغامات اور ٹول کالز",
+    "supportPr": "نیا harness چاہیے؟ PR کا خیرمقدم ہے۔",
+    "supportRepo": "GitHub ذخیرہ",
+    "supportGuide": "انضمام گائیڈ",
+    "supportPrLink": "PR بھیجیں",
+    "showCurrent": "موجودہ سیشن دکھائیں",
+    "deviceLoading": "لوڈ ہو رہا ہے…"
   }
 }

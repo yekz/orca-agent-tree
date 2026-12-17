@@ -86,7 +86,7 @@ export default function activate(orca){
  })
  orca.panels.handle('openSession',async input=>{
   const key=input?.id
-  if(typeof key!=='string'||!/^[a-zA-Z0-9:_-]{8,300}$/.test(key))return {opened:false}
+  if(typeof key!=='string'||!/^[A-Za-z0-9 :_.-]{8,300}$/.test(key))return {opened:false}
   const ticket=++latest
   if(key.startsWith('Remote:')){
    const target=remoteRoutes.get(key)

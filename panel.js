@@ -23,8 +23,9 @@ let stored=openMap;openMap={}
 function save(){if(stored)return;try{localStorage.setItem('expanded',JSON.stringify(openMap));localStorage.setItem('picked',selected||'')}catch{}}
 const initial={}
 const expandedTeams=new Set()
-const apps={'Orca':'orca','OpenCode':'opencode','DSH':'dsh','Codex Desktop':'codex'}
-const appAsset=name=>name==='codex'?'icons/openai.svg':'icons/app-'+name+'.png'
+const apps={'Antigravity':'antigravity','Orca':'orca','OpenCode':'opencode','DSH':'dsh','Codex Desktop':'codex','Trae':'trae','Qoder':'qoder','Qoder CN':'qoder'}
+const appAsset=name=>name==='antigravity'?'icons/antigravity-color.svg':name==='codex'?'icons/openai.svg':'icons/app-'+name+'.png'
+const rowApp=n=>apps[n.engine==='Codex'?'Codex Desktop':n.engine]
 function projectLabel(n){
  if(!n.remote||!n.hostName)return '<svg class="hostIcon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="16" height="11" rx="2"/><path d="M10 14v3m-4 0h8"/></svg><bdi>'+esc(n.workspace||n.project)+'</bdi>'
  const shapes={
@@ -34,10 +35,12 @@ function projectLabel(n){
  const shape=shapes[n.platform]||'<path fill="none" stroke="currentColor" stroke-width="2" d="M2 4h20v13H2zM12 17v4m-5 0h10"/>'
  return '<svg class="hostIcon" viewBox="0 0 24 24" fill="currentColor" role="img"><title>'+esc(n.platform)+'</title>'+shape+'</svg><bdi class="hostName">'+esc(n.hostName)+'</bdi><i class="hostSep">/</i><bdi>'+esc(n.workspace)+'</bdi>'
 }
-function appHeading(h){
+function appTitle(cls,h,html,title){
  const name=apps[h]
- return '<span class="appHeading">'+(name?'<img class="appIcon" src="'+appAsset(name)+'" alt="">':'')+'<span>'+esc(h)+'</span></span>'
+ return '<span class="'+cls+'">'+(name?'<img class="appIcon" src="'+appAsset(name)+'" alt="">':'')+'<span'+(title?' title="'+esc(title)+'"':'')+'>'+html+'</span></span>'
 }
+function appHeading(h){return appTitle('appHeading',h,esc(h))}
+function projectHeading(h,text,title){return appTitle('title projectHeading',h,text,title)}
 function visibleKids(n){
  if(mode===2)return n.kids.filter(k=>k.issue||k.past)
  const searching=!!$('#query').value.trim()
@@ -109,8 +112,8 @@ function limitSettings(){
 }
 try{Object.assign(limits,JSON.parse(localStorage.getItem('limits')||'{}'))}catch{}
 function botLabel(n){
- const icon=apps[n.engine==='Codex'?'Codex Desktop':n.engine]
- const via=n.engine==='Antigravity'?'<b class="termMark">Antigravity</b> ':icon?'<img class="via" src="'+appAsset(icon)+'" title="'+esc(n.engine)+'" alt="'+esc(n.engine)+'">':''
+ const icon=rowApp(n)
+ const via=icon?'<img class="via" src="'+appAsset(icon)+'" title="'+esc(n.engine)+'" alt="'+esc(n.engine)+'">':''
  if(!n.bot)return via?via+'<em class="identity">'+esc(n.title)+'</em>':esc(n.title)
  const name=n.bot.name,src=data.botImages?.[n.bot.index]
  const face=/^data:image\/(webp|png);base64,/.test(src)?'<img alt="" src="'+esc(src)+'">':esc(Array.from(name)[0])
@@ -159,7 +162,7 @@ function contextRing(n){
  if(n.context){
   const {used,window:cap}=n.context,pc=Math.min(100,Math.round(100*used/cap))
   const desc=`${L.context} `+pc+'% · '+used.toLocaleString()+' / '+cap.toLocaleString()+' tokens · '+Math.max(0,cap-used).toLocaleString()+' ↓'+(n.delta>0?' · +'+n.delta.toLocaleString():'')
-  return '<span class="ctx '+(pc>=90?'danger':pc>=70?'caution':'')+'" title="'+desc+'" aria-label="'+desc+'"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="8" opacity=".25"/><circle cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="'+pc+' 100"/></svg>'+(n.context.estimated?'≈':'')+pc+'%</span>'
+  return '<span class="ctx '+(pc>=90?'danger':pc>=70?'caution':'')+'" title="'+desc+'" aria-label="'+desc+'"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><circle cx="10" cy="10" r="8" opacity=".25"/><circle cx="10" cy="10" r="8" pathLength="100" stroke-dasharray="'+pc+' 100"/></svg>'+pc+'%</span>'
  }
  return ''
 }
@@ -172,8 +175,13 @@ try{
 let hiddenFields=new Set()
 try{hiddenFields=new Set(JSON.parse(localStorage.getItem('hiddenFields')||'[]'))}catch{}
 const enabled=key=>!hiddenFields.has(key)
+let showCurrent=true
+try{showCurrent=localStorage.getItem('showCurrent')!=='0'}catch{}
+let currentOpen=true
+try{currentOpen=localStorage.getItem('currentOpen')!=='0'}catch{}
+function applyViewOptions(){$('#current').hidden=!showCurrent}
 const fields=$('#fields')
-let remoteIds=[],remoteBusy=false,remoteNext=0
+let remoteIds=[],remoteBusy=false,remoteNext=0,remoteLoaded=false
 let remoteData={hosts:[],nodes:[],warnings:[]}
 let excluded=[],legacy=null
 try{
@@ -199,7 +207,13 @@ function settingText(parent,tag,text,id){
 function devices(){
  const box=$('#devices')
  box.replaceChildren()
- if(!remoteData.hosts.length)return
+ if(!remoteData.hosts.length){
+  if(!remoteLoaded){
+   settingText(box,'h3',L.deviceTitle)
+   settingText(box,'p',L.deviceLoading,'deviceLoading')
+  }
+  return
+ }
  settingText(box,'h3',L.deviceTitle)
  settingText(box,'p',L.deviceHelp,'deviceHelp')
  for(const host of remoteData.hosts){
@@ -257,14 +271,137 @@ async function pollRemote(){
     draw(changed)
    }
    saveTracked()
-   if(fields.open)devices()
   }
  }catch{remoteData={hosts:remoteData.hosts,nodes:[],warnings:ids.length?['Orca']:[]}}
- finally{remoteBusy=false}
+ finally{remoteLoaded=true;remoteBusy=false;if(fields.open)devices()}
+}
+function supportInfo(){
+ const box=$('#support')
+ box.replaceChildren()
+ settingText(box,'h3',L.supportTitle)
+ const list=document.createElement('ul')
+ list.className='supportList'
+ const supported=[['Orca',L.supportOrca],['Codex Desktop',L.supportCodex],['OpenCode',L.supportOpenCode],['DSH',L.supportDsh],['Antigravity',L.supportAntigravity],['Trae',L.supportTrae],['Qoder',L.supportQoder],['Qoder CN',L.supportQoder]]
+ const names={'DSH':'DeepSeek Harness (DSH)','Antigravity':'Antigravity Desktop','Trae':'Trae CLI','Qoder':'Qoder CLI','Qoder CN':'Qoder CLI CN'}
+ for(const [key,detail] of supported){
+  const li=document.createElement('li'),icon=document.createElement('img'),text=document.createElement('div'),name=document.createElement('b'),desc=document.createElement('span')
+  icon.className='appIcon';icon.src=appAsset(apps[key]);icon.alt=''
+  name.textContent=names[key]||key
+  desc.textContent=detail
+  if(key==='DSH'){
+   const bridge=document.createElement('div')
+   bridge.id='dshBridge'
+   text.append(name,desc,bridge)
+  }else text.append(name,desc)
+  li.append(icon,text)
+  list.append(li)
+ }
+ box.append(list)
+ settingText(box,'p',L.supportPr)
+ const links=document.createElement('div')
+ links.className='supportLinks'
+ for(const [label,url] of [[L.supportRepo,'https://github.com/yekz/orca-agent-tree'],[L.supportGuide,'https://github.com/yekz/orca-agent-tree/blob/main/CONTRIBUTING.md'],[L.supportPrLink,'https://github.com/yekz/orca-agent-tree/pulls']]){
+  const a=document.createElement('a')
+  a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=label
+  links.append(a)
+ }
+ box.append(links)
+}
+function viewOptions(){
+ const box=$('#viewOptions')
+ box.replaceChildren()
+ const label=document.createElement('label'),check=document.createElement('input')
+ check.type='checkbox';check.id='showCurrent';check.checked=showCurrent
+ check.onchange=()=>{
+  showCurrent=check.checked
+  try{localStorage.setItem('showCurrent',showCurrent?'1':'0')}catch{}
+  applyViewOptions()
+ }
+ label.append(check,L.showCurrent)
+ box.append(label)
+}
+function dshBridgeInfo(){
+ const box=$('#dshBridge')
+ if(!box)return
+ const opened=Array.from(box.querySelectorAll('details[open]'),el=>el.dataset.key)
+ box.replaceChildren()
+ const info=data?.dshBridge&&typeof data.dshBridge==='object'?data.dshBridge:{}
+ const state=['ready','offline','missing','incompatible'].includes(info.state)?info.state:'missing'
+ const version=typeof info.version==='string'?info.version.trim():''
+ const details=document.createElement('details')
+ details.className='dshBridge'
+ details.dataset.key='dshBridge'
+ const summary=document.createElement('summary')
+ const title=document.createElement('span')
+ title.className='dshBridgeTitle'
+ title.textContent=L.dshBridgeTitle
+ const status=document.createElement('b')
+ status.className='dshStatus '+state
+ status.setAttribute('role','status')
+ status.textContent=(L.dshBridgeStates||[])[{ready:0,offline:1,missing:2,incompatible:3}[state]]
+ summary.append(title,status)
+ if(version&&state!=='missing'){
+  const badge=document.createElement('small')
+  badge.className='dshVersion'
+  badge.textContent=L.dshBridgeVersion+' '+version
+  summary.append(badge)
+ }
+ const body=document.createElement('div')
+ body.className='dshBridgeBody'
+ settingText(body,'p',L.dshBridgeOptionalHint)
+ settingText(body,'p',L.dshBridgeGet)
+ const steps=document.createElement('ol')
+ steps.className='dshSteps'
+ for(const text of L.dshBridgeSteps||[]){
+  const li=document.createElement('li')
+  li.textContent=text
+  steps.append(li)
+ }
+ body.append(steps)
+ const help=document.createElement('details')
+ help.className='dshBridgeHelp'
+ help.dataset.key='dshBridgeHelp'
+ settingText(help,'summary',L.dshBridgeTroubleshootTitle)
+ const list=document.createElement('ul')
+ list.className='dshBullets'
+ for(const text of L.dshBridgeTroubleshoot||[]){
+  const li=document.createElement('li')
+  li.textContent=text
+  list.append(li)
+ }
+ help.append(list)
+ body.append(help)
+ const privacy=document.createElement('details')
+ privacy.className='dshBridgeHelp'
+ privacy.dataset.key='dshBridgePrivacy'
+ settingText(privacy,'summary',L.dshBridgePrivacyTitle)
+ settingText(privacy,'p',L.dshBridgePrivacy)
+ body.append(privacy)
+ details.append(summary,body)
+ if(opened.includes('dshBridge'))details.open=true
+ for(const sub of body.querySelectorAll('details')){
+  if(opened.includes(sub.dataset.key))sub.open=true
+ }
+ box.append(details)
+}
+function dshBridgeState(){
+ const state=data?.dshBridge?.state
+ return ['ready','offline','missing','incompatible'].includes(state)?state:'missing'
+}
+function isDshNode(n){
+ return !!n&&n.source==='DSH'
+}
+function dshBridgeFailure(){
+ const list=L.dshBridgeOpenFail||[]
+ const index={missing:0,offline:1,incompatible:2}[dshBridgeState()]??3
+ return list[index]||list[3]||L.noTab
 }
 function renderSettings(){
  devices()
  limitSettings()
+ supportInfo()
+ viewOptions()
+ dshBridgeInfo()
  $('#orderHint').textContent=L.reorder
  $('#fieldTitle').textContent=L.fields
  $('#defaults').textContent=L.reset
@@ -297,7 +434,7 @@ $('#options').onchange=({target})=>{
  else hiddenFields.add(target.value)
  updateFields()
 }
-$('#defaults').onclick=()=>{fieldKeys=[...defaultOrder];hiddenFields.clear();Object.assign(limits,initialLimits);try{localStorage.removeItem("limits")}catch{};renderSettings();updateFields()}
+$('#defaults').onclick=()=>{fieldKeys=[...defaultOrder];hiddenFields.clear();Object.assign(limits,initialLimits);showCurrent=true;currentOpen=true;try{localStorage.removeItem("limits");localStorage.removeItem("showCurrent");localStorage.removeItem("currentOpen")}catch{};applyViewOptions();renderSettings();updateFields()}
 const options=$('#options')
 let drag
 function commitOrder(){
@@ -386,13 +523,15 @@ function updateTimers(){
 }
 function modelBadge(n){
 
- const full=n.model||'',id=full.split('/').pop().trim().toLowerCase()
+ const full=n.model||'',raw=full.includes(' / ')?full.split(' / ').pop():full,short=raw.split('/').pop().trim(),id=short.toLowerCase()
  const brands={openai:/^(gpt|o[134]|codex)/,deepseek:/^deepseek/,tencent:/^(hy[0-9]|hunyuan|tencent)/,sensenova:/^(sn-|sensenova)/,claude:/^(claude|anthropic)/,gemini:/^gemini/,qwen:/^qwen/,kimi:/^kimi/,xai:/^grok/,minimax:/^minimax/,zai:/^glm/,bytedance:/^doubao/,stepfun:/^stepfun/}
  const brand=Object.keys(brands).find(k=>brands[k].test(id))
- const label=id.replace(/^(deepseek|gpt|tencent|hunyuan|claude|gemini|qwen|kimi|grok|glm|doubao|stepfun|sn-sensenova)-/,'').replace(/^v(?=[0-9])/,'').replace(/flash/g,'f').replace(/[- ]/g,'').replace(/astra$/,'a')||'—'
+ const qoder=n.source==='Qoder'||n.source==='Qoder CN'||n.engine==='Qoder'||n.engine==='Qoder CN'
+ const label=(qoder?short:id.replace(/^(deepseek|gpt|tencent|hunyuan|claude|gemini|qwen|kimi|grok|glm|doubao|stepfun|sn-sensenova)-/,'').replace(/^v(?=[0-9])/,'').replace(/flash/g,'f').replace(/[- ]/g,'').replace(/astra$/,'a'))||'—'
  const icon=brand?'<img alt="" src="icons/'+brand+'.svg" class="'+brand+'">':''
- const provider=['DSH','Orca'].includes(n.source)&&full.includes(' / ')?full.split(' / ')[0]:''
- const channel=({'dsh-opencode-go':'OC Go','dsh-opencode-free':'OC Free','workbuddy':'WorkBuddy','workbuddy-global':'WB Global','trae':'Trae','qoder':'Qoder'})[provider]||provider
+ const dshModel=n.source==='DSH'||n.engine==='DSH'
+ const provider=(dshModel&&full.includes('/')||n.source==='Orca'&&full.includes(' / '))?full.split('/',1)[0].trim():''
+ const channel=({'dsh-opencode-go':'OC Go','dsh-opencode-free':'OC Free','workbuddy':'WorkBuddy','workbuddy-global':'WB Global','trae':'Trae','qoder':'Qoder','qoder-cn':'Qoder CN','qoderclicn':'Qoder CN','qodercn':'Qoder CN'})[provider]||provider
  const prefix=channel?'<span class="channel">'+esc(channel)+'</span>':''
  const level=String(n.effort??'').trim().toLowerCase()
  const effort=/^(default|none|off|minimal|low|medium|high|xhigh|extra[_-]?high|max|auto|adaptive|enabled|disabled|ultra|very[_-]?high|on)$/.test(level)?`<span class="effort" title="${L.effort} · `+level+'">'+effortLabel(level)+'</span>':''
@@ -466,7 +605,8 @@ function broom(){
  return '<button id="clearEnded" title="'+L.clear+'" aria-label="'+L.clear+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3l-9 9m-3-1 5 5 2-2-5-5-2 2ZM9 11c-1 2-3 4-6 5 2 3 6 5 12 5-1-2-1-4-1-5m-7 3 2-2m2 3 1-2"/></svg></button>'
 }
 function launchButton(n){
- return n.canOpen?'<button class="launch" title="'+L.jump+'" aria-label="'+L.jump+'" data-open="'+esc(n.id)+'"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-8M4 4h8v8"/></svg></button>':''
+ const action=L.jump
+ return n.canOpen?'<button class="launch'+(n.desktopLink?' appLaunch':'')+'" title="'+action+'" aria-label="'+action+'" data-open="'+esc(n.id)+'"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l8-8M4 4h8v8"/></svg></button>':''
 }
 let opening=0,noticeUntil=0,refreshAfterOpen
 async function openSession(id){
@@ -485,7 +625,7 @@ async function openSession(id){
  }catch{
   if(ticket!==opening)return
   noticeUntil=Date.now()+5000
-  $('#notice').textContent=L.noTab
+  $('#notice').textContent=isDshNode(data?.nodes.find(node=>node.id===id))?dshBridgeFailure():L.noTab
   if(selected===id){
    info.hidden=false
    $('#toggle').ariaExpanded='true'
@@ -524,6 +664,29 @@ function markdown(text){
 }
 const graphemes=new Intl.Segmenter(undefined,{granularity:'grapheme'})
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function workerLine(n){
+ const a=n.workerActivity
+ if(!a||n.status!=='running'||!enabled('activity'))return ''
+ const labels=L.workerCounts
+ const counts=['thinking','tools','reads','searches','failed'].map((key,i)=>a[key]?a[key]+' '+labels[i]:'').filter(Boolean).join(' · ')
+ const hint=counts+'　'+(a.latest||'')
+ return '<div class="workerLine'+(rowApp(n)?' hasVia':'')+'" title="'+esc(hint)+'"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 6.5a6 6 0 0 1-7.6 7.6L6 21.5a2.5 2.5 0 0 1-3.5-3.5l7.4-7.4A6 6 0 0 1 17.5 3L14 6.5l3.5 3.5z"/></svg><span>'+esc(counts)+'</span><bdi>'+esc(a.latest||'')+'</bdi></div>'
+}
+function conversation(turn,text,previous){
+ const parts=text?text.split('\n\n---\n\n'):[]
+ const prompts=turn?.followups||[]
+ let body=bubble(turn?.userText)
+  if(!prompts.length)body+=previewHtml(text,previous)
+ else for(let i=0;i<=parts.length;i++){
+  for(const [after,msg] of prompts)if(Math.max(0,parts.length-after)===i)body+=bubble(msg)
+  if(i<parts.length)body+=previewHtml(parts[i])
+ }
+ if(!text&&turn?.reasoning)body+='<div class="reasoning" dir="auto" title="'+esc(L.workerCounts[0])+'"><div class="copy">'+markdown(turn.reasoning)+'</div></div>'
+ return body?'<div class="conversation">'+body+'</div>':''
+}
+function bubble(text){
+ return text?'<div class="userBubble" dir="auto">'+esc(text)+'</div>':''
+}
 function previewHtml(text,previous){
  if(!text)return ''
  const html='<div class="copy">'+markdown(text)+'</div>'
@@ -659,7 +822,8 @@ function draw(changed){
    for(const child of shown)out+='<div class="twig">'+row(child)+'</div>'
    out+='</div>'
   }else out+=progress
-  if(n.status==='running'||(n.preview&&waiting.has(n.id)))out+='<div class="preview" data-preview="'+esc(n.id)+'">'+previewHtml(n.preview||'',changed?.get(n.id))+'</div>'
+  if(n.status==='running'||((n.preview||n.rounds[0]?.reasoning)&&waiting.has(n.id))||(!n.preview&&n.rounds[0]?.reasoning))out+='<div class="preview" data-preview="'+esc(n.id)+'">'+conversation(n.rounds[0],n.preview||'',changed?.get(n.id))+'</div>'
+  out+=workerLine(n)
   return out
  }
  const buckets=new Map()
@@ -672,11 +836,12 @@ function draw(changed){
  renderCurrent(map.get(data.focus))
  if(live.open)paintLive()
  renderCredits(data.credits)
+ if(fields.open)dshBridgeInfo()
  const prev=tree.scrollTop
  const top=tree.getBoundingClientRect().top
  const anchor=prev>0&&Array.from(tree.querySelectorAll('.pick')).find(el=>el.getBoundingClientRect().bottom>top)
  const offset=anchor&&anchor.getBoundingClientRect().top
- const ranks=['Orca','DSH','OpenCode','Codex Desktop']
+ const ranks=['Orca','DSH','OpenCode','Codex Desktop','Antigravity','Trae','Qoder','Qoder CN']
  renderReport()
  let html=mode===1?attentionList(all.filter(n=>n.hit)):''
  for(const [h,projects] of [...buckets].sort(([a],[b])=>ranks.indexOf(a)-ranks.indexOf(b))){
@@ -687,9 +852,9 @@ function draw(changed){
    live||=!!running
    const n=ns[0],nested=h==='Orca'&&!!n.workspace
    const body='<div class="stack">'+ns.map(row).join('')+'</div>'
-   const opened=!!running||!!q||!!mode
+   const opened=!!running||!!q||!!mode||['Antigravity','Trae','Qoder','Qoder CN'].includes(h)
    if(!nested){
-    content+=group(h+id,'project','<span class="title">'+esc(n.project)+'</span>',body,opened)
+    content+=group(h+id,'project',projectHeading(h,esc(n.project)),body,opened)
     continue
    }
    if(!groups.has(n.project))groups.set(n.project,{html:'',opened:false})
@@ -698,8 +863,8 @@ function draw(changed){
    const label=[n.hostName,n.workspace].filter(Boolean).join(' · ')
    g.html+=group(h+id,'project workspace','<span class="title" title="'+esc(label)+'">'+projectLabel(n)+'</span>',body,opened)
   }
-  for(const [name,g] of groups)content+=group('project:'+h+':'+name,'project rootProject','<span class="title">'+esc(name)+'</span>',g.html,g.opened)
-  html+=group(h,'harness',appHeading(h),content,live||!!q||!!mode||h==='Orca'||h==='DSH')
+  for(const [name,g] of groups)content+=group('project:'+h+':'+name,'project rootProject',projectHeading(h,esc(name)),g.html,g.opened)
+  html+=group(h,'harness',appHeading(h),content,live||!!q||!!mode||['Orca','DSH','Antigravity','Trae','Qoder','Qoder CN'].includes(h))
  }
  const heights=previewHeights()
  tree.innerHTML=html?html+'<div aria-hidden="true"></div>':'<p class="hint">'+(mode===1&&!q?L.empty:L.noMatch)+'</p>'
@@ -735,7 +900,7 @@ function show(n){
  const times=n.logs.map(l=>l.time),end=Math.max(...times),width=Math.max(60000,end-Math.min(...times)),bins=Array(36).fill(0)
  for(const t of times)bins[Math.max(0,35-Math.floor(36*(end-t)/width))]++
  const graph=times.length?'<div class="bars">'+bins.map(x=>'<i style="height:'+Math.max(1,x*29/Math.max(...bins))+'px;opacity:'+(x?1:.18)+'"></i>').join('')+`</div><div class="line hint">${L.activity} · `+times.length+` ${L.calls}<small>`+clock(end)+'</small></div>':''
- const history=n.rounds.map((r,i)=>'<div class="turn"><div class="line">'+(n.total>1?'#'+(n.total-i)+` ${L.turns}`:L.history)+'<small>'+esc(state(r.status))+' · '+esc(r.count)+` ${L.calls}</small></div><time>`+stamp(r.start)+'</time><div class="hint">'+esc(r.model)+'</div><p>'+esc(r.detail)+'</p></div>').join('')
+ const history=n.messages?.length?n.messages.map(([role,text])=>role==='user'?bubble(text):previewHtml(text)).join(''):n.rounds.map((r,i)=>'<div class="turn"><div class="line">'+(n.total>1?'#'+(n.total-i)+` ${L.turns}`:L.history)+'<small>'+esc(state(r.status))+' · '+esc(r.count)+` ${L.calls}</small></div><time>`+stamp(r.start)+'</time><div class="hint">'+esc(r.model)+'</div>'+(r.reply!==undefined?conversation(r,r.reply):'<p>'+esc(r.detail)+'</p>')+'</div>').join('')
  const opened=info.dataset.id===n.id?new Set(Array.from(info.querySelectorAll('.command[open]'),e=>e.dataset.log)):new Set()
  const logs=n.logs.map(l=>{
   const label=esc(l.name)+(l.command?' · '+esc(l.command):'')
@@ -855,7 +1020,7 @@ async function pollPreviews(){
    if(!n)continue
    const text=result[n.id]
    if(typeof text!=='string'||!text||text===n.preview)continue
-   el.innerHTML=previewHtml(text,n.preview||'')
+   el.innerHTML=conversation(n.rounds[0],text,n.preview||'')
    metricsStore.output(n,Date.now())
    n.preview=text
    updated=true
@@ -919,15 +1084,33 @@ function replaceSection(el,html,id){
  }
 }
 function renderCurrent(n){
- const head=`<div class="line dockHead"><b>${L.current}</b>`
- if(!n){replaceSection(dock,head+`<small>${L.noChat}</small></div>`,'none');return}
+ const head=`<button id="currentToggle" class="line dockHead" aria-controls="currentBody" aria-expanded="${currentOpen}"><b>${L.current}</b>`
+ const open=currentOpen?'':' hidden'
+ if(!n){replaceSection(dock,head+`<small>${L.noChat}</small></button><div id="currentBody"${open}></div>`,'none');return}
  const item=k=>'<div class="pinnedWrap'+outcomeClass(k)+'"><button class="line pinned" data-pick="'+esc(k.id)+'" title="'+esc(k.title)+' · '+esc(k.count)+` ${L.calls} · `+esc(state(k.status))+'">'+indicator(k.active||!k.botLive?k.status:k.botLive==='running'?'running':'waiting')+'<span class="title">'+botLabel(k)+'</span>'+modelBadge(k)+'</button>'+launchButton(k)+'</div>'
- let html=head+'<small>'+esc([...new Set([n.project,n.hostName,n.workspace].filter(Boolean))].join(' / '))+'</small></div>'+item(n)+progressRow(n)
- html+='<div class="dockAgents">'+visibleKids(n).map(item).join('')+'</div>'
- if(!n.kids.length)html+=`<div class="hint">${L.noAgents}`+(n.logs.length?`　${L.activity} `+esc(n.logs[0].name)+' '+clock(n.logs[0].time):'')+'</div>'
- replaceSection(dock,html,n.id)
+ const node=k=>{
+  const kids=visibleKids(k)
+  let out='<div class="dockNode">'+item(k)
+  if(kids.length)out+='<div class="dockBranchStem"></div><div class="dockAgents">'+kids.map(node).join('')+'</div>'
+  return out+workerLine(k)+'</div>'
+ }
+ const kids=visibleKids(n)
+ let body=item(n)
+ if(kids.length)body+='<div class="dockBranchStem">'+progressRow(n)+'</div><div class="dockAgents">'+kids.map(node).join('')+'</div>'
+ else body+=progressRow(n)
+ if(!n.kids.length)body+=`<div class="hint">${L.noAgents}`+(n.logs.length?`　${L.activity} `+esc(n.logs[0].name)+' '+clock(n.logs[0].time):'')+'</div>'
+ body+=workerLine(n)
+ replaceSection(dock,head+'<small>'+esc([...new Set([n.project,n.hostName,n.workspace].filter(Boolean))].join(' / '))+'</small></button><div id="currentBody"'+open+'>'+body+'</div>',n.id)
 }
 dock.onclick=e=>{
+ const fold=e.target.closest('#currentToggle')
+ if(fold){
+  currentOpen=!currentOpen
+  fold.setAttribute('aria-expanded',String(currentOpen))
+  const body=$('#currentBody');if(body)body.hidden=!currentOpen
+  try{localStorage.setItem('currentOpen',currentOpen?'1':'0')}catch{}
+  return
+ }
  const jump=e.target.closest('[data-open]')
  if(jump){chooseSession(jump.dataset.open,true);return}
  const id=e.target.closest('[data-pick]')?.dataset.pick
@@ -1085,4 +1268,4 @@ picker.onchange=()=>{
  L=languages[locale]
  translate();draw();sync()
 }
-translate();updateFold();sync(true);setInterval(sync,4000);setInterval(pollPreviews,300);setInterval(()=>{syncAge();updateTimers()},1000)
+translate();applyViewOptions();updateFold();sync(true);setInterval(sync,4000);setInterval(pollPreviews,300);setInterval(()=>{syncAge();updateTimers()},1000)
