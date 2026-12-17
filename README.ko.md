@@ -27,7 +27,7 @@ Orca 사이드바에서 로컬 AI 세션, 하위 에이전트, 작업 트리를 
 Python 3.10 이상을 PATH에 추가하고 플러그인에서 Agent Tree를 설치하세요. 워커 권한을 확인한 뒤 트리 아이콘을 누르세요.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.2.0
+orca plugin install yekz/orca-agent-tree@v1.2.1
 ```
 
 ## 실행 세부 정보

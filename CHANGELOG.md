@@ -1,3 +1,7 @@
+# 1.2.1
+
+- Align device and alert checkboxes with field settings, use the Orca theme and keep threshold inputs compact.
+
 # 1.2.0
 
 - Group Orca chats by project and workspace. Enable paired devices individually in settings to see their host, workspace, chat status and latest reply.
