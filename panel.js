@@ -24,9 +24,19 @@ function save(){if(stored)return;try{localStorage.setItem('expanded',JSON.string
 const initial={}
 const expandedTeams=new Set()
 const apps={'Orca':'orca','OpenCode':'opencode','DSH':'dsh','Codex Desktop':'codex'}
+const appAsset=name=>name==='codex'?'icons/openai.svg':'icons/app-'+name+'.png'
+function projectLabel(n){
+ if(!n.remote||!n.hostName)return '<svg class="hostIcon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="3" width="16" height="11" rx="2"/><path d="M10 14v3m-4 0h8"/></svg><bdi>'+esc(n.workspace||n.project)+'</bdi>'
+ const shapes={
+  macOS:'<path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.0391.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>',
+  Windows:'<path transform="translate(1 2) scale(.92)" d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/>'
+ }
+ const shape=shapes[n.platform]||'<path fill="none" stroke="currentColor" stroke-width="2" d="M2 4h20v13H2zM12 17v4m-5 0h10"/>'
+ return '<svg class="hostIcon" viewBox="0 0 24 24" fill="currentColor" role="img"><title>'+esc(n.platform)+'</title>'+shape+'</svg><bdi class="hostName">'+esc(n.hostName)+'</bdi><i class="hostSep">/</i><bdi>'+esc(n.workspace)+'</bdi>'
+}
 function appHeading(h){
  const name=apps[h]
- return '<span class="appHeading">'+(name?'<img class="appIcon" src="icons/app-'+name+'.png" alt="">':'')+'<span>'+esc(h)+'</span></span>'
+ return '<span class="appHeading">'+(name?'<img class="appIcon" src="'+appAsset(name)+'" alt="">':'')+'<span>'+esc(h)+'</span></span>'
 }
 function visibleKids(n){
  if(mode===2)return n.kids.filter(k=>k.issue||k.past)
@@ -89,13 +99,22 @@ function limitSettings(){
  }
 }
 try{Object.assign(limits,JSON.parse(localStorage.getItem('limits')||'{}'))}catch{}
+function botLabel(n){
+ const icon=apps[n.engine==='Codex'?'Codex Desktop':n.engine]
+ const via=n.engine==='Antigravity'?'<b class="termMark">Antigravity</b> ':icon?'<img class="via" src="'+appAsset(icon)+'" title="'+esc(n.engine)+'" alt="'+esc(n.engine)+'">':''
+ if(!n.bot)return via?via+'<em class="identity">'+esc(n.title)+'</em>':esc(n.title)
+ const name=n.bot.name,src=data.botImages?.[n.bot.index]
+ const face=/^data:image\/(webp|png);base64,/.test(src)?'<img alt="" src="'+esc(src)+'">':esc(Array.from(name)[0])
+ return via+'<b class="botFace">'+face+'</b><em class="identity"><b class="botName">'+esc(name)+'</b>'+(name===n.title?'':' · '+esc(n.title))+'</em>'
+}
 function attentionList(nodes){
  const rows=[]
+
  for(const n of nodes){
   const a=attention(n)
   if(!a)continue
-  const note=(a.kind==='blocked'?L.blocked:L.input)+(a.name?' · '+a.name:'')
-  rows.push('<button class="line" data-attend="'+esc(n.id)+'" data-jump="'+!!n.canOpen+'"><span class="title">'+esc(n.title)+'</span><span>'+esc(note)+'</span>'+
+  const note=a.kind==='approval'?L.approval:a.kind==='question'?L.input+' ×'+a.count:(a.kind==='attention'?L.attention:a.kind==='blocked'?L.blocked:L.input)+(a.name?' · '+a.name:'')
+  rows.push('<button class="line" data-attend="'+esc(n.id)+'" data-jump="'+!!n.canOpen+'"><span class="title">'+botLabel(n)+'</span><span>'+esc(note)+'</span>'+
    (Number.isFinite(a.time)&&a.time>0?'<time data-start="'+a.time+'">'+elapsedText(a.time)+'</time>':'')+'</button>')
  }
  return rows.length?'<section class="attention"><b>'+L.attention+' · '+rows.length+'</b>'+rows.join('')+'</section>':''
@@ -145,7 +164,64 @@ let hiddenFields=new Set()
 try{hiddenFields=new Set(JSON.parse(localStorage.getItem('hiddenFields')||'[]'))}catch{}
 const enabled=key=>!hiddenFields.has(key)
 const fields=$('#fields')
+let remoteIds=[],remoteBusy=false,remoteNext=0
+let remoteData={hosts:[],nodes:[],warnings:[]}
+try{remoteIds=JSON.parse(localStorage.getItem('remoteHosts')||'[]')}catch{}
+function devices(){
+ const box=$('#devices')
+ box.replaceChildren()
+ for(const host of remoteData.hosts){
+  const row=document.createElement('label'),check=document.createElement('input')
+  check.type='checkbox'
+  check.checked=remoteIds.includes(host.id)
+  check.onchange=()=>{
+   remoteIds=check.checked?[...remoteIds,host.id]:remoteIds.filter(id=>id!==host.id)
+   try{localStorage.setItem('remoteHosts',JSON.stringify(remoteIds))}catch{}
+   remoteNext=0
+   remoteData.nodes=[]
+   remoteData.focus=null
+   void sync()
+  }
+  row.append(check,'Orca · '+host.name)
+  box.append(row)
+ }
+}
+const remoteUpdates=new Map()
+try{for(const [id,last] of JSON.parse(localStorage.getItem('remoteUpdates')||'[]'))remoteUpdates.set(id,last)}catch{}
+function remoteFocus(nodes,local){
+ const active=nodes.find(n=>n.remote&&n.id===remoteData.focus)
+ return active&&!nodes.some(n=>!n.remote&&n.id===local&&n.title===active.title)?active.id:local
+}
+async function pollRemote(){
+ if(remoteBusy||Date.now()<remoteNext)return
+ remoteBusy=true
+ const ids=remoteIds
+ remoteNext=Date.now()+(ids.length?3000:60000)
+ try{
+  const result=await window.orca.plugin.request('remoteChats',{ids},{timeoutMs:13000})
+  if(ids===remoteIds&&Array.isArray(result?.hosts)){
+   remoteData=result
+   for(const n of result.nodes){
+    const before=remoteUpdates.get(n.id)
+    if(n.status==='completed'&&n.last>(before??Date.now()-1800000))waiting.add(n.id)
+    if(n.last)remoteUpdates.set(n.id,n.last)
+   }
+   try{localStorage.setItem('remoteUpdates',JSON.stringify([...remoteUpdates].slice(-500)))}catch{}
+   if(data&&!busy&&ids.length){
+    const next={...data,nodes:[...data.nodes.filter(n=>!n.remote),...result.nodes.map(n=>({...n}))]}
+    next.focus=remoteFocus(next.nodes,data.localFocus)
+    const changed=trackChanges(next)
+    data=next
+    draw(changed)
+   }
+   saveTracked()
+   if(fields.open)devices()
+  }
+ }catch{remoteData={hosts:remoteData.hosts,nodes:[],warnings:ids.length?['Orca']:[]}}
+ finally{remoteBusy=false}
+}
 function renderSettings(){
+ devices()
  limitSettings()
  $('#orderHint').textContent=L.reorder
  $('#fieldTitle').textContent=L.fields
@@ -301,7 +377,7 @@ function trackChanges(next){
  const changed=new Map()
  const previous=new Map((data?.nodes||[]).map(n=>[n.id,n]))
  const keys=new Set(next.nodes.map(n=>n.id))
- for(const key of waiting)if(!keys.has(key))waiting.delete(key)
+ for(const key of waiting)if(!keys.has(key)&&!(key.startsWith('Remote:')&&remoteBusy&&remoteIds.some(id=>key.startsWith('Remote:'+id+':'))))waiting.delete(key)
  for(const n of next.nodes){
   const before=previous.get(n.id)
 
@@ -359,6 +435,10 @@ async function openSession(id){
   if(ticket!==opening||answer?.cancelled)return
   if(!answer?.opened)throw Error()
   noticeUntil=0
+  if(id.startsWith('Remote:')){
+   remoteData.focus=id
+   remoteNext=0
+  }
   refreshAfterOpen=setTimeout(sync,80)
  }catch{
   if(ticket!==opening)return
@@ -506,9 +586,9 @@ function draw(changed){
   n.kids.forEach(index)
   n.waiting=waiting.has(n.id)||n.kids.some(c=>c.waiting)
   n.active=['running','blocked','waiting'].includes(n.status)
-  n.live=n.active||n.kids.some(c=>c.live)
+  n.live=n.active||!!n.botLive||n.kids.some(c=>c.live)
   indexIssue(n)
-  n.hit=[n.title,n.harness,n.project,n.model,n.source].join(' ').toLowerCase().includes(q)||n.kids.some(c=>c.hit)
+  n.hit=[n.title,n.engine,n.bot?.name,n.workspace,n.hostName,n.platform,n.harness,n.project,n.model,n.source].join(' ').toLowerCase().includes(q)||n.kids.some(c=>c.hit)
   n.kids.sort(order)
  }
  const order=(a,b)=>b.start-a.start||a.id.localeCompare(b.id)
@@ -525,12 +605,12 @@ function draw(changed){
  }
  function row(n){
   const shown=visibleKids(n)
-  const status=n.active?n.status:n.live?'running':waiting.has(n.id)?n.status:n.issue&&n.status==='completed'?'unknown':n.status
-  const note=status==='completed'?(n.past?L.failed:n.total>1?n.total+` ${L.turns}`:L.done):state(status)
+  const status=n.active?n.status:n.botLive&&n.botLive!=='running'?'waiting':n.live?'running':waiting.has(n.id)?n.status:n.issue&&n.status==='completed'?'unknown':n.status
+  const note=!n.active&&n.botLive?taskNames()[n.botLive]:status==='completed'?(n.past?L.failed:n.total>1?n.total+` ${L.turns}`:L.done):state(status)
   const agent=modelBadge(n)
-  const name=(n.terminal?'<span class="termMark">&gt;_ '+esc(n.agent)+'</span> ':'')+esc(n.title)
+  const name=(n.terminal?'<span class="termMark">&gt;_ '+esc(n.agent)+'</span> ':'')+botLabel(n)
   const marker='<span class="marker">'+indicator(status)+'</span>'
-  let out='<div class="row '+(n.motion||'')+' '+(n.parent?'agent ':'')+(n.id===data.focus?'selected':'')+outcomeClass(n)+'">'+marker+'<button class="pick" data-id="'+esc(n.id)+'" title="'+esc(n.title)+' · '+esc(note)+' · '+esc(n.model||L.unknownModel)+'"><span class="title">'+name+'</span>'+agent+'</button>'+issueButton(n)+launchButton(n)+'</div>'
+  let out='<div class="row '+(n.motion||'')+' '+(n.parent?'agent ':'')+(n.id===data.focus?'selected':'')+outcomeClass(n)+'">'+marker+'<button class="pick" data-id="'+esc(n.id)+'" title="'+esc(n.title)+' · '+esc(note)+' · '+esc([n.engine,n.model||L.unknownModel].filter(Boolean).join(' · '))+'"><span class="title">'+name+'</span>'+agent+'</button>'+issueButton(n)+launchButton(n)+'</div>'
   const progress=progressRow(n)
   if(shown.length){
    out+='<div class="branchStem">'+progress+'</div><div class="stack agents">'
@@ -559,11 +639,24 @@ function draw(changed){
  let html=mode===1?attentionList(all.filter(n=>n.hit)):''
  for(const [h,projects] of [...buckets].sort(([a],[b])=>ranks.indexOf(a)-ranks.indexOf(b))){
   let content='',live=false
-  for(const [id,ns] of [...projects].sort(([a,x],[b,y])=>x[0].project.localeCompare(y[0].project,locale)||a.localeCompare(b))){
+  const groups=new Map()
+  for(const [id,ns] of [...projects].sort(([a,x],[b,y])=>x[0].project.localeCompare(y[0].project,locale)||Number(!!x[0].remote)-Number(!!y[0].remote)||[x[0].hostName,x[0].workspace].join().localeCompare([y[0].hostName,y[0].workspace].join(),locale)||a.localeCompare(b))){
    const running=ns.filter(x=>x.live).length
    live||=!!running
-   content+=group(h+id,'project','<span class="title">'+esc(ns[0].project)+'</span>','<div class="stack">'+ns.map(row).join('')+'</div>',!!running||!!q||!!mode)
+   const n=ns[0],nested=h==='Orca'&&!!n.workspace
+   const body='<div class="stack">'+ns.map(row).join('')+'</div>'
+   const opened=!!running||!!q||!!mode
+   if(!nested){
+    content+=group(h+id,'project','<span class="title">'+esc(n.project)+'</span>',body,opened)
+    continue
+   }
+   if(!groups.has(n.project))groups.set(n.project,{html:'',opened:false})
+   const g=groups.get(n.project)
+   g.opened||=opened
+   const label=[n.hostName,n.workspace].filter(Boolean).join(' · ')
+   g.html+=group(h+id,'project workspace','<span class="title" title="'+esc(label)+'">'+projectLabel(n)+'</span>',body,opened)
   }
+  for(const [name,g] of groups)content+=group('project:'+h+':'+name,'project rootProject','<span class="title">'+esc(name)+'</span>',g.html,g.opened)
   html+=group(h,'harness',appHeading(h),content,live||!!q||!!mode||h==='Orca'||h==='DSH')
  }
  const heights=previewHeights()
@@ -590,8 +683,8 @@ function draw(changed){
 }
 function show(n){
  if(!n){info.innerHTML='';return}
- if(n.terminal&&!n.rounds.length){
-  info.innerHTML='<div class="line"><b class="title">'+esc(n.title)+'</b><small>'+esc(state(n.status))+'</small></div><div class="hint">Terminal · '+esc(n.agent)+' · '+esc(n.project)+' · '+stamp(n.last)+'</div>'
+ if((n.terminal||n.remote)&&!n.rounds.length){
+  info.innerHTML='<div class="line"><b class="title">'+esc(n.title)+'</b><small>'+esc(state(n.status))+'</small></div><div class="hint">'+(n.remote?'Orca':'Terminal')+' · '+esc(n.agent)+' · '+esc(n.project)+' · '+stamp(n.last)+'</div>'
   info.dataset.id=n.id
   return
  }
@@ -696,7 +789,7 @@ let polling=false
 async function pollPreviews(){
  if(polling||busy||document.hidden||!data)return
  const current=data
- const running=new Map(current.nodes.filter(n=>n.source==='Orca'&&!n.terminal&&n.status==='running').map(n=>[n.id,n]))
+ const running=new Map(current.nodes.filter(n=>n.source==='Orca'&&!n.remote&&!n.terminal&&n.status==='running').map(n=>[n.id,n]))
  if(!running.size)return
  polling=true
  try{
@@ -709,7 +802,8 @@ async function pollPreviews(){
    return
   }
   if(Object.hasOwn(result,'@focus')&&result['@focus']!==current.focus){
-   current.focus=result['@focus']
+   current.localFocus=result['@focus']
+   current.focus=remoteFocus(current.nodes,result['@focus'])
    for(const b of tree.querySelectorAll('.pick'))b.parentElement.classList.toggle('selected',b.dataset.id===current.focus)
    renderCurrent(current.nodes.find(n=>n.id===current.focus))
   }
@@ -733,10 +827,17 @@ async function sync(initial=false){
  busy=true
  let refresh=false
  try{
+  if(initial!==true&&initial!==false)remoteNext=0
+  void pollRemote()
   const result=await window.orca.plugin.request('snapshot',{initial:initial===true}, {timeoutMs:26000})
   if(result.error)throw Error(result.error==='python'?L.python:L.readError)
+  result.nodes.push(...remoteData.nodes.map(n=>({...n})))
+  result.localFocus=result.focus
+  result.focus=remoteFocus(result.nodes,result.focus)
+  result.warnings.push(...remoteData.warnings.map(name=>name+' · '+L.readError))
   const localize=value=>value.replace(/@(activity|history|readError|assignments)\b/g,(_,key)=>L[key])
   for(const n of result.nodes){
+   if(n.project==='@bots')n.project=L.bots
    if(n.project==='@workspace')n.project=L.workspace
    if(n.title==='@untitled')n.title=L.untitled
    if(n.title==='@agent')n.title=L.agent
@@ -778,8 +879,8 @@ function replaceSection(el,html,id){
 function renderCurrent(n){
  const head=`<div class="line dockHead"><b>${L.current}</b>`
  if(!n){replaceSection(dock,head+`<small>${L.noChat}</small></div>`,'none');return}
- const item=k=>'<div class="pinnedWrap'+outcomeClass(k)+'"><button class="line pinned" data-pick="'+esc(k.id)+'" title="'+esc(k.title)+' · '+esc(k.count)+` ${L.calls} · `+esc(state(k.status))+'">'+indicator(k.status)+'<span class="title">'+esc(k.title)+'</span>'+modelBadge(k)+'</button>'+launchButton(k)+'</div>'
- let html=head+'<small>'+esc(n.project)+'</small></div>'+item(n)+progressRow(n)
+ const item=k=>'<div class="pinnedWrap'+outcomeClass(k)+'"><button class="line pinned" data-pick="'+esc(k.id)+'" title="'+esc(k.title)+' · '+esc(k.count)+` ${L.calls} · `+esc(state(k.status))+'">'+indicator(k.active||!k.botLive?k.status:k.botLive==='running'?'running':'waiting')+'<span class="title">'+botLabel(k)+'</span>'+modelBadge(k)+'</button>'+launchButton(k)+'</div>'
+ let html=head+'<small>'+esc([...new Set([n.project,n.hostName,n.workspace].filter(Boolean))].join(' / '))+'</small></div>'+item(n)+progressRow(n)
  html+='<div class="dockAgents">'+visibleKids(n).map(item).join('')+'</div>'
  if(!n.kids.length)html+=`<div class="hint">${L.noAgents}`+(n.logs.length?`　${L.activity} `+esc(n.logs[0].name)+' '+clock(n.logs[0].time):'')+'</div>'
  replaceSection(dock,html,n.id)
@@ -823,11 +924,12 @@ const marks={
  shared:'<path d="M4 6h16M4 12h16M4 18h16"/>'
 }
 const glyph=k=>'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+marks[k]+'</svg>'
-const taskNames=()=>({completed:L.done,running:L.running,blocked:L.blocked,pending:L.pending})
+const taskNames=()=>({waiting:L.botWait,attention:L.attention,cancelled:L.cancelled,unknown:L.unknown,completed:L.done,running:L.running,blocked:L.blocked,pending:L.pending})
+const weight=rows=>rows.reduce((sum,t)=>sum+(t.weight||1),0)
 function metrics(n,which){
  const p=n.progress||{},g=p.goal,trees=p.trees||[],tr=trees.find(x=>x.id===which)||trees[0]
- const leaves=(tr?.rows||[]).filter(t=>!t.group)
- const done=leaves.filter(t=>t.state==='completed').length
+ const leaves=(tr?.rows||[]).filter(t=>!t.group&&t.state!=='cancelled')
+ const done=weight(leaves.filter(t=>t.state==='completed'))
  const members=n.kids||[],working=members.filter(m=>m.live)
  return {g,trees,tr,leaves,done,members,working}
 }
@@ -835,19 +937,20 @@ function segments(rows){
  if(!rows.length)return ''
  return '<span class="segments '+(rows.length>14?'continuous':'')+'">'+rows.map(t=>{
   const width=t.state==='pending'?0:Math.min(1,Math.max(0,t.progress||1))*100
-  return '<span class="track" title="'+esc(t.title+' · '+taskNames()[t.state])+'"><i class="color-'+t.state+'" style="width:'+width+'%"></i></span>'
+  return '<span class="track" style="flex-grow:'+Number(t.weight||1)+'" title="'+esc(t.title+' · '+taskNames()[t.state])+'"><i class="color-'+t.state+'" style="width:'+width+'%"></i></span>'
  }).join('')+'</span>'
 }
 function progressRow(n,detail=false){
- const {g,leaves,done,members,working}=metrics(n)
+ const {g,tr,leaves,done,members,working}=metrics(n)
  const btn=(key,label,value,cls)=>'<button class="metric '+cls+'" data-live="'+esc(n.id)+'" data-section="'+key+'" '+(key==='team'?'aria-expanded="'+expandedTeams.has(n.id)+'" ':'')+'title="'+label+' '+esc(value)+'" aria-label="'+label+' '+esc(value)+'">'+glyph(key)+esc(value)+'</button>'
  let html=''
  if(g&&!['complete','paused'].includes(g.state))html+=btn('goal',L.goal,g.limit?Number(g.rounds)+'/'+Number(g.limit):L.goal,g.state==='blocked'?'bad':'good')
  if(members.length)html+=btn('team',detail?L.team:expandedTeams.has(n.id)?`${L.hide} · ${L.running}`:`${L.show} · ${L.running}`,working.length+'/'+members.length,working.length?'busy':'')
- if(leaves.length)html+=btn('plan',L.progress,done+'/'+leaves.length,done?'good':'')
+ if(!leaves.length&&tr?.rows.length)html+=btn('plan',L.cancelled,L.cancelled+' '+weight(tr.rows),'')
+ if(leaves.length)html+=btn('plan',L.progress,done+'/'+weight(leaves),done?'good':'')
  if(!html&&(g||n.tasks?.length))html+=g?btn('goal',L.goal,g.state==='complete'?L.done:L.paused,''):btn('shared',L.shared,n.tasks.length,'')
  if(!html)return ''
- return '<div class="progressRow"><div class="line">'+html+'</div>'+(leaves.length?'<button class="progressBar" data-live="'+esc(n.id)+`" data-section="plan" aria-label="${L.tree}">`+segments(leaves)+'</button>':'')+'</div>'
+ return '<div class="progressRow">'+(leaves.length?'<button class="progressBar" data-live="'+esc(n.id)+`" data-section="plan" aria-label="${L.tree}">`+segments(leaves)+'</button>':'')+'<div class="line">'+html+'</div></div>'
 }
 function paintLive(){
  const n=data.nodes.find(x=>x.id===liveId)
@@ -874,7 +977,7 @@ function paintLive(){
  }
  if(section==='plan'){
   if(trees.length>1)html+=`<select aria-label="${L.tree}">`+trees.map((t,i)=>'<option value="'+i+'" '+(t===tr?'selected':'')+'>'+esc(t.title)+'</option>').join('')+'</select>'
-  html+='<h3>'+glyph('plan')+esc(trees.length>1?L.progress:tr.title)+'<small>'+done+'/'+leaves.length+` ${L.done}</small></h3>`+segments(leaves)
+  html+='<h3>'+glyph('plan')+esc(trees.length>1?L.progress:tr.title)+'<small>'+(leaves.length?done+'/'+weight(leaves)+' '+L.done:L.cancelled)+'</small></h3>'+segments(leaves)
   for(const t of tr.rows){
    const ratio=t.progress>0&&t.progress<1?Math.round(t.progress*100)+'% ':''
    html+='<div class="task '+(t.group?'groupTask':'')+'" style="padding-inline-start:'+Math.min(t.level,6)*12+'px">'+(t.group?'':'<i class="color-'+t.state+'"></i>')+'<span>'+esc(t.title)+'</span>'+(t.group?'':'<small>'+ratio+taskNames()[t.state]+'</small>')+'</div>'

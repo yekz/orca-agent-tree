@@ -1,3 +1,4 @@
+import {remoteReader} from './remote.mjs'
 import {workspaceFor,listTerminals,attachTerminals} from './terminal.mjs'
 import {spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
@@ -44,6 +45,17 @@ function request(key=null,prepare=false){
 }
 export default function activate(orca){
  const host=orca.host
+ const readRemote=remoteReader()
+ let remoteRoutes=new Map()
+ orca.panels.handle('remoteChats',async input=>{
+  const result=await readRemote(input)
+  remoteRoutes=new Map(result.nodes.map(n=>[n.id,n]))
+  if(process.platform==='win32'&&result.nodes.length){
+   const index=await request(null,result.nodes.map(n=>n.title))
+   if(Number.isInteger(index)&&index>=0&&index<result.nodes.length)result.focus=result.nodes[index].id
+  }
+  return result
+ })
  let latest=0,lastWorkspace,lastSwitch=0,switching=Promise.resolve()
  let terminals=new Map(),workspaces=[]
  let cached,expires
@@ -76,6 +88,13 @@ export default function activate(orca){
   const key=input?.id
   if(typeof key!=='string'||!/^[a-zA-Z0-9:_-]{8,300}$/.test(key))return {opened:false}
   const ticket=++latest
+  if(key.startsWith('Remote:')){
+   const target=remoteRoutes.get(key)
+   if(!target||process.platform!=='win32')return {opened:false}
+   const {title,hostName,project,workspace}=target
+   if([...remoteRoutes.values()].filter(n=>n.title===title&&n.hostName===hostName&&n.project===project&&n.workspace===workspace).length!==1)return {opened:false}
+   return request(key,{remote:true,title,hostName,project,workspace,count:1,index:0})
+  }
   const terminal=terminals.get(key)
   if(terminal){
    await request(key,true)

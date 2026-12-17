@@ -2,11 +2,13 @@
 const day=t=>new Date(t).toDateString()
 const start=n=>n.turnStart||n.rounds?.[0]?.start||n.start
 export function attention(n){
+ if(n.prompt)return n.prompt
+ if(n.botAsk)return n.botAsk
  if(n.status==='waiting'||n.status==='blocked')return {kind:n.status,time:n.last}
  if(n.status!=='running')return
  const log=n.logs.find(l=>l.time>=start(n)&&(
   ['awaiting_approval','awaiting_input','waiting_for_approval'].includes(l.state)||
-  (l.state==='running'&&/^(request_user_input(_async)?|askuserquestion|ask_user_question)$/i.test(l.name))))
+  (l.state==='running'&&/^(request_user_input(_async)?|question|askuserquestion|ask_user_question)$/i.test(l.name))))
  if(log)return {kind:'waiting',time:log.time,name:log.name}
 }
 export function monitor(storage){

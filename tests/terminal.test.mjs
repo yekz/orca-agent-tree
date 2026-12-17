@@ -52,3 +52,23 @@ test('only live terminal routes may focus, same titles across workspaces',async(
   rmSync(dir,{recursive:true,force:true,maxRetries:3})
  }
 })
+import {chats,platformFor} from '../remote.mjs'
+test('paired chats have host-scoped ids and no local navigation',()=>{
+ const a={kind:'chat',orcaSessionId:'chat',agent:'codex',state:'waiting',title:'Demo',updatedAt:123}
+ const one=chats({name:'Mac',id:'a'},[a,{...a,kind:'terminal'}])
+ assert.equal(one.length,1)
+ assert.equal(one[0].status,'waiting')
+ assert.notEqual(one[0].id,chats({name:'Mac',id:'b'},[a])[0].id)
+ assert.ok(one[0].remote)
+})
+
+test('remote workspace carries the platform, not the project',()=>{
+ const a={kind:'chat',orcaSessionId:'chat',agent:'codex',state:'working',repo:'Atlas',workspace:'main',worktreeId:'repo::/Users/demo/atlas'}
+ const [n]=chats({id:'a',name:'Studio'},[a])
+ assert.equal(n.platform,'macOS')
+ assert.equal(n.project,'Atlas')
+ assert.equal(n.workspace,'main')
+ assert.equal(platformFor({},[{worktreeId:'repo::D:/demo'}]),'Windows')
+ assert.equal(platformFor({platform:'darwin'},[]),'macOS')
+ assert.equal(platformFor({},[]),'remote')
+})

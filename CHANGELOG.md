@@ -1,3 +1,13 @@
+# 1.2.0
+
+- Group Orca chats by project and workspace. Enable paired devices individually in settings to see their host, workspace, chat status and latest reply.
+- Open remote chats from Windows through Orca's sidebar search when a unique match is visible. Other platforms do not yet support this shortcut.
+- Show Orca Bot names, avatars and task progress directly below the chat title.
+- Surface pending questions and approvals in **Needs you** and clear resolved requests.
+- Merge linked OpenCode, Codex and DSH sessions into their Orca rows while keeping independent sessions separate.
+
+Remote monitoring is off by default. Enabling a device uses the Orca CLI to retrieve chat metadata and previews. See [Security](https://github.com/yekz/orca-agent-tree/blob/v1.2.0/SECURITY.md).
+
 # 1.1.0
 
 - Find reported waits, blocked sessions and recognized input requests in **Needs you** on the Running tab.

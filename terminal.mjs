@@ -57,7 +57,7 @@ export function attachTerminals(data,rows,previous){
   const title=(a.task?.title||a.title||local?.title||a.agent).slice(0,120)
   const n=local||{id:key,parent:null,source:'Orca',total:0,count:0,rounds:[],tasks:[],logs:[],model:'',progress:{}}
   Object.assign(n,{harness:'Orca',terminal:true,agent:a.agent,canOpen:false,
-   project:w.project&&w.project!==w.name?w.project+' / '+w.name:w.name,
+   project:w.project||w.name,workspace:w.name,
    wid:fingerprint(w.id),branch:w.branch||n.branch,title,status,start,last:a.stateStartedAt||start})
   if(status==='running')n.turnStart=local?.turnStart||a.stateStartedAt
   else delete n.turnStart

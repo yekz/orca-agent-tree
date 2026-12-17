@@ -327,3 +327,46 @@ footer{justify-content:flex-start}
  @keyframes appearRow{from{opacity:.35;transform:translateY(-2px)}}
  @keyframes flashRow{from{background:color-mix(in srgb,var(--flash,var(--live)) 22%,transparent)}}
 }
+.botFace{display:inline-grid;place-items:center;flex:none;width:18px;height:18px;border-radius:6px;margin-inline-end:5px;overflow:hidden;background:var(--line);font-size:11px}
+.botFace img{width:100%;height:100%;object-fit:cover}
+.botName{font-weight:600}
+.color-attention{background:var(--warn)}
+.color-waiting,.color-cancelled,.color-unknown{background:var(--dim)}
+.color-cancelled{opacity:.45}
+.via{width:15px;height:15px;object-fit:contain;flex:none;margin-inline-end:6px}
+#devices label{display:flex;gap:7px;align-items:center;padding:6px 4px;font-size:13px}
+.appHeading .appIcon[src="icons/openai.svg"]{border-radius:0}
+.dark :is(.via,.appIcon)[src="icons/openai.svg"]{filter:invert(1)}
+
+#tree .project>.stack>.row>.pick>.title{font-weight:600}
+#tree .project>.stack>.row:not(:first-child){margin-block-start:5px}
+#tree .preview hr{border-color:color-mix(in srgb,var(--line) 55%,transparent)}
+
+#tree .project>.stack>.row{
+ --tint:var(--outcome,var(--fg));
+ --amount:5%;
+ background:color-mix(in srgb,var(--tint) var(--amount),transparent);
+ color:var(--fg);border-radius:5px;box-shadow:none
+}
+#tree .project>.stack>.row:is(.outcome-unread,.outcome-failed){--amount:9%}
+#tree .project>.stack>.row.selected{--amount:9%;box-shadow:inset 3px 0 var(--orca-primary,var(--fg))}
+#tree .project>.stack>.row:hover{--amount:13%}
+[dir=rtl] #tree .project>.stack>.row.selected{box-shadow:inset -3px 0 var(--orca-primary,var(--fg))}
+
+.title:has(>.identity){display:flex;align-items:center}
+.hostIcon{width:14px;height:14px;vertical-align:-2px;margin-inline-end:6px}
+.identity{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;font-weight:inherit}
+.botFace img{display:block;min-height:0;min-width:0}
+.rootProject>summary .title{font-weight:600;font-size:13px}
+.rootProject+.rootProject{border-top:1px solid var(--line);margin-top:7px;padding-top:4px}
+.rootProject>.workspace{margin-inline-start:14px}
+.workspace>summary{height:28px}
+.workspace>summary .title{display:flex;align-items:center;gap:6px}
+.workspace .hostIcon{flex:none;margin:0}
+.workspace bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace .hostSep{font-style:normal;opacity:.5}
+.workspace .hostName{max-width:44%}
+.workspace>summary bdi:last-child{color:color-mix(in srgb,var(--fg) 77%,var(--dim))}
+.workspace>.stack{margin-inline-start:14px}
+@media(max-width:400px){.rootProject>.workspace,.workspace>.stack{margin-inline-start:8px}}
+.dockHead small{overflow:hidden;text-overflow:ellipsis;max-width:56%}

@@ -42,7 +42,7 @@
 若市场尚未收录，可以使用下面的 Git 安装命令。请先核对权限，在 Orca 主机上配置可信的 Python，修改 PATH 后重启 Orca。
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.1.0
+orca plugin install yekz/orca-agent-tree@v1.2.0
 ```
 
 ## 执行详情
@@ -56,6 +56,8 @@ DSH 使用原生步骤和解码统计，OpenCode 按助手回复计步，速度�
 ![会话](media/overview.png)
 ![任务树](media/tasks.png)
 ![执行详情](media/details.png)
+
+> 在设置中按设备启用远程监控，插件会通过 Orca CLI 读取已配对主机的会话标题、状态和最新回复。仅 Windows 支持通过侧栏搜索跳转到唯一匹配的远程会话。
 
 > 每 4 秒同步全量记录，执行中的 Orca 预览每 300 毫秒检查一次变化，可通过本机 Orca CLI 补齐生成中的聊天正文。实际延迟取决于宿主。屏幕可能显示对话片段，分享前请检查。
 

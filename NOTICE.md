@@ -9,6 +9,8 @@ The MIT license in LICENSE covers original Agent Tree work. Product names and ma
 | icons/app-opencode.png | [OpenCode](https://github.com/anomalyco/opencode/blob/dev/packages/desktop/apps/desktop/assets/icon-prod/icon.png) | [MIT](notices/opencode.txt) |
 | icons/app-codex.png and model SVGs | [Lobe Icons](https://github.com/lobehub/lobe-icons), icons-static-png and icons-static-svg 1.107.0 (Hunyuan saved as tencent.svg) | [MIT](notices/lobe-icons.txt) |
 
+The Apple and Windows brand silhouettes in panel.js follow the platform glyphs in dsh-pocket Android (Glyphs.kt). They identify the remote operating system.
+
 The marketplace images use fictional data in rendered panels. They do not contain real chat records.
 
 ## Markdown parsing

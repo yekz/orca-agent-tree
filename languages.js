@@ -1,6 +1,9 @@
 export const languages = {
   "zh": {
-    "attention": "需要我",
+    "approval": "等待批准",
+    "bots": "独立 Bot",
+    "botWait": "等待中",
+    "attention": "待我处理",
     "today": "今日战报",
     "since": "本机观测自",
     "runtime": "累计运行",
@@ -81,6 +84,9 @@ export const languages = {
     "noTab": "无法定位会话，请确认标签页已打开"
   },
   "en": {
+    "approval": "Approval required",
+    "bots": "Standalone bots",
+    "botWait": "Waiting",
     "attention": "Needs you",
     "today": "Today",
     "since": "Observed since",
@@ -162,6 +168,9 @@ export const languages = {
     "noTab": "Could not locate the session. Check that its tab is open."
   },
   "ja": {
+    "approval": "承認待ち",
+    "bots": "独立したBot",
+    "botWait": "待機中",
     "attention": "要対応",
     "today": "今日の集計",
     "since": "観測開始",
@@ -243,6 +252,9 @@ export const languages = {
     "noTab": "セッションが見つかりません。タブを確認してください"
   },
   "ko": {
+    "approval": "승인 대기",
+    "bots": "독립 봇",
+    "botWait": "대기 중",
     "attention": "확인 필요",
     "today": "오늘 요약",
     "since": "관측 시작",
@@ -324,6 +336,9 @@ export const languages = {
     "noTab": "세션을 찾을 수 없습니다. 탭을 확인하세요"
   },
   "fr": {
+    "approval": "Approbation requise",
+    "bots": "Bots indépendants",
+    "botWait": "En attente",
     "attention": "À traiter",
     "today": "Aujourd’hui",
     "since": "Suivi depuis",
@@ -405,6 +420,9 @@ export const languages = {
     "noTab": "Session introuvable. Vérifiez son onglet."
   },
   "de": {
+    "approval": "Genehmigung erforderlich",
+    "bots": "Eigenständige Bots",
+    "botWait": "Wartet",
     "attention": "Handlungsbedarf",
     "today": "Heute",
     "since": "Erfasst seit",
@@ -486,6 +504,9 @@ export const languages = {
     "noTab": "Sitzung nicht gefunden. Bitte Tab prüfen."
   },
   "es": {
+    "approval": "Requiere aprobación",
+    "bots": "Bots independientes",
+    "botWait": "En espera",
     "attention": "Requiere atención",
     "today": "Hoy",
     "since": "Desde",
@@ -567,6 +588,9 @@ export const languages = {
     "noTab": "No se encontró la sesión. Comprueba la pestaña."
   },
   "pt": {
+    "approval": "Aprovação necessária",
+    "bots": "Bots independentes",
+    "botWait": "Aguardando",
     "attention": "Requer atenção",
     "today": "Hoje",
     "since": "Desde",
@@ -648,6 +672,9 @@ export const languages = {
     "noTab": "Sessão não encontrada. Verifique a aba."
   },
   "ru": {
+    "approval": "Нужно одобрение",
+    "bots": "Отдельные боты",
+    "botWait": "Ожидание",
     "attention": "Требует внимания",
     "today": "Сегодня",
     "since": "Наблюдение с",
@@ -729,6 +756,9 @@ export const languages = {
     "noTab": "Сеанс не найден. Проверьте вкладку."
   },
   "tr": {
+    "approval": "Onay bekleniyor",
+    "bots": "Bağımsız botlar",
+    "botWait": "Bekliyor",
     "attention": "İlgi gerekiyor",
     "today": "Bugün",
     "since": "Başlangıç",
@@ -810,6 +840,9 @@ export const languages = {
     "noTab": "Oturum bulunamadı. Sekmeyi kontrol edin."
   },
   "id": {
+    "approval": "Menunggu persetujuan",
+    "bots": "Bot mandiri",
+    "botWait": "Menunggu",
     "attention": "Perlu perhatian",
     "today": "Hari ini",
     "since": "Dipantau sejak",
@@ -891,6 +924,9 @@ export const languages = {
     "noTab": "Sesi tidak ditemukan. Periksa tab."
   },
   "hi": {
+    "approval": "अनुमोदन आवश्यक",
+    "bots": "स्वतंत्र बॉट",
+    "botWait": "प्रतीक्षा",
     "attention": "ध्यान दें",
     "today": "आज",
     "since": "निगरानी शुरू",
@@ -972,6 +1008,9 @@ export const languages = {
     "noTab": "सत्र नहीं मिला। टैब जाँचें।"
   },
   "bn": {
+    "approval": "অনুমোদন প্রয়োজন",
+    "bots": "স্বতন্ত্র বট",
+    "botWait": "অপেক্ষমাণ",
     "attention": "মনোযোগ প্রয়োজন",
     "today": "আজ",
     "since": "পর্যবেক্ষণ শুরু",
@@ -1053,6 +1092,9 @@ export const languages = {
     "noTab": "সেশন পাওয়া যায়নি। ট্যাব দেখুন।"
   },
   "ar": {
+    "approval": "بانتظار الموافقة",
+    "bots": "بوتات مستقلة",
+    "botWait": "قيد الانتظار",
     "attention": "يتطلب انتباهك",
     "today": "اليوم",
     "since": "الرصد منذ",
@@ -1134,6 +1176,9 @@ export const languages = {
     "noTab": "تعذر العثور على الجلسة. تحقق من علامة التبويب"
   },
   "ur": {
+    "approval": "منظوری درکار",
+    "bots": "آزاد بوٹس",
+    "botWait": "انتظار",
     "attention": "توجہ درکار",
     "today": "آج",
     "since": "مشاہدہ شروع",

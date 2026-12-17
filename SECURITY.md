@@ -1,12 +1,13 @@
 # Local data and security
 
-Agent Tree is a trusted worker. It runs Node and a Python interpreter from the host PATH with the current user's access. Only approve a source you trust. No network requests or telemetry are used by the plugin. No external account is required.
+Agent Tree is a trusted worker. It runs Node and a Python interpreter from the host PATH with the current user's access. Only approve a source you trust. The plugin has no telemetry. When enabled for a paired environment, it uses the Orca CLI to list chats on that device, including titles, status and the latest assistant message. No external account is required.
 
 For open native Orca chats, the collector can run the local Orca CLI with `agent read <session-id> --limit 1 --json` while a reply is streaming. It accepts an assistant message only for the matching chat and stored prefix. If the CLI is unavailable it uses saved journal text. The Markdown renderer uses a local tokenizer and does not fetch images, follow links or execute embedded HTML.
 
 The panel can display sensitive content from all supported local projects, including titles, assistant previews, short request excerpts, tasks, tool names and timestamps. Filtering the view does not restrict collection. Redaction is best effort. Check the panel before sharing it.
 
 - Orca user data contains agent-session-domain.db, orchestration.db (dispatch relationships, task labels and launch model settings) and profiles/local-default/profile-state.db. The reader inspects journal entries to associate OpenCode launches and displays short, best-effort redacted shell command excerpts. Commands are never executed by the monitor.
+- For open bot chats, the collector matches bot names and project bindings from the local profile, resolves local avatar images and reads task titles, numbers and states from bot-items.sqlite. It does not send bot settings or connector credentials to the panel.
 - CODEX_HOME or ~/.codex supplies state_5.sqlite, goals_1.sqlite and local rollout JSONL.
 - OpenCode uses ~/.local/share/opencode/opencode.db.
 - DSH_HOME or ~/.dsh supplies session directories and projection JSON. The optional desktop dsh-connect-credits installation enables a local balance summary from its snapshot. No account login is needed.

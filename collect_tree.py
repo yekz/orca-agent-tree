@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import dsh
+import bot_watch
 from activity import command_text
 codex_home=Path(os.getenv("CODEX_HOME") or Path.home()/".codex").resolve()
 # Static registration only. Adapters must never be loaded from the monitored workspace.
@@ -168,11 +169,62 @@ def recent_turns(db,opened):
     return rows
 
 
-def orca(opened=frozenset()):
+def record_prompt(turn, item):
+    body = item.get('body') or {}
+    resolution = body.get('resolution') or {}
+    if resolution.get('state') != 'pending' or turn['status'] not in ('running','waiting','blocked'):
+        return
+    questions = body.get('questions') or []
+    turn['prompt'] = dict(kind=body['kind'], time=item.get('observedAt') or turn['start'],
+                          count=max(1,len(questions)) if body['kind']=='question' else 1)
+
+
+def provider_owners(sessions):
+    owners = {}
+    for sid, session in sessions.items():
+        for link in session.get('providerHandleChain') or []:
+            h = link.get('handle') or {}
+            provider = h.get('agent') or h.get('provider') or session.get('provider')
+            prefix = {'opencode':'OpenCode:', 'dsh':'DSH:dsh:', 'codex':'Codex:codex:'}.get(provider)
+            key = h.get('threadId') if provider == 'codex' else h.get('nativeId')
+            if prefix and key:
+                owners[prefix+key] = 'Orca:'+sid
+    return owners
+
+
+def merge_providers(data, owners):
+    index = {n['id']:n for n in data['nodes']}
+    for n in data['nodes']:
+        key = n.pop('mirror', None)
+        if key:
+            owners[key] = n['id']
+            native = index.get(key)
+            if native:
+                for field in ('model','effort','context','steps','tps'):
+                    if not n.get(field) and native.get(field):
+                        n[field] = native[field]
+                if n.get('engine') == 'OpenCode' and native.get('steps'):
+                    n['steps'] = native['steps']
+    for n in data['nodes']:
+        if n['parent'] in owners and owners[n['parent']] != n['id']:
+            n['parent'] = owners[n['parent']]
+    hidden = set(owners)
+    hidden.update(k for k in owners.values() if k not in index)
+    while True:
+        extra = {n['id'] for n in data['nodes'] if n['parent'] in hidden}
+        if extra <= hidden:
+            break
+        hidden.update(extra)
+    data['nodes'] = [n for n in data['nodes'] if n['id'] not in hidden]
+    return data
+
+
+def orca(opened=frozenset(), owners=None):
     db=Path(os.environ.get('ORCA_USER_DATA_PATH') or dsh.orca_base())/'agent-session-domain.db'
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.6)) as d:
         d.execute('begin')
         sessions={k:json.loads(v) for k,v in d.execute('select session_id,record_json from agent_session_records')}
+        if owners is not None:owners.update(provider_owners(sessions))
         counts=dict(d.execute("select session_id,count(*) from journal_items where kind='turn' and hidden=0 group by session_id"))
         turns={}; commands=[]; native={}; threads={}
         links_by_child=dispatch_links(db.with_name("orchestration.db"))
@@ -192,6 +244,9 @@ def orca(opened=frozenset()):
                 parent,title,model,effort=link
                 turn.update(dispatchParent=parent,dispatchTitle=title,
                             model=turn['model'] or model,effort=turn['effort'] or effort)
+        for parent,payload in d.execute("select turn_item_id,payload_json from journal_items where hidden=0 and kind in ('question','approval') order by rowid"):
+            if parent in turns:
+                record_prompt(turns[parent],json.loads(payload))
         by_user={v['uid']:v for v in turns.values() if v['uid']}
         for key,parent,tid,kind,role,data in d.execute("""select item_id,turn_item_id,codex_thread_id,kind,message_role,payload_json from journal_items where hidden=0 and (kind='tool-call' or message_role in ('user','assistant') or codex_thread_id is not null or item_id like 'orca:subagent%') order by rowid desc limit 12000"""):
             v=turns.get(parent)
@@ -240,7 +295,8 @@ def tree():
     try: opened=open_chats(dsh.profile_parts())
     except (OSError,sqlite3.Error,ValueError,TypeError,KeyError,AttributeError):
         opened=set()
-    try: nodes,calls,native,threads=orca(opened)
+    owners={}
+    try: nodes,calls,native,threads=orca(opened,owners)
     except Exception as e:
         nodes,calls,native,threads={},[],{},{}
         warnings.append('Orca @readError '+type(e).__name__)
@@ -285,9 +341,13 @@ def tree():
     for v in nodes.values():
         if v['parent'] not in nodes:v['parent']=None
         for k in ('title','detail','model'):v[k]=clean(v.get(k))
+        if v.get('prompt'):v['status']='waiting'
         if v['status']=='running' and now()-(v['last'] or 0)>300000:v['status']='unknown'
         result.append(v)
-    return filter_closed(sessions_tree(result,warnings),opened)
+    base = Path(os.getenv('ORCA_USER_DATA_PATH') or dsh.orca_base())
+    bot_watch.attach(result, base)
+    data = filter_closed(sessions_tree(result,warnings),opened)
+    return bot_watch.items(merge_providers(data,owners), base, clean)
 
 def excerpt(r):
     text=r.get('preview') or ''
@@ -436,7 +496,7 @@ def sessions_tree(rows,warnings):
         if tid in goals:r['progress']=dict(goal=goals[tid])
         if src=='OpenCode':title=r['session_title']
         logs=sorted((l for x in items for l in x['logs']),key=lambda l:l['time'],reverse=True)
-        ws=str(r.get('workspace') or project).split('::')[-1].replace(chr(92),'/').lower()
+        ws=str(r.get('botGroup') or r.get('workspace') or project).split('::')[-1].replace(chr(92),'/').lower()
         if project=='@workspace':ws=project
         ctx=r.get('context') or {}
         used,window=ctx.get('usedTokens'),ctx.get('windowTokens')
@@ -450,7 +510,19 @@ def sessions_tree(rows,warnings):
             started=r.get('turnStart',r['start'])
             if isinstance(started,(int,float)) and started>0:out[k]['turnStart']=started
         fallback=branches.get(tid) if src in ("Orca","Codex") else None
+        if r.get('prompt'):out[k]['prompt']=r['prompt']
+        if src=='Orca' and r.get('provider') in ('opencode','dsh','codex','antigravity'):
+            engine = {'opencode':'OpenCode','dsh':'DSH','codex':'Codex','antigravity':'Antigravity'}[r['provider']]
+            out[k]['engine'] = engine
+            if engine in ('DSH','OpenCode') and r.get('nativeId'):
+                out[k]['mirror']=('DSH:dsh:' if engine=='DSH' else 'OpenCode:')+r['nativeId']
+        if src=='Orca':
+            out[k]['workspace']=label(r.get('spaceName') or out[k].get('branch') or '')
+            out[k]['wid']=hashlib.sha1(str(r.get('spaceKey') or ws).encode()).hexdigest()[:14]
+        if r.get('bot'):out[k]['bot']=dict(r['bot'])
         out[k].update(metrics(items,branch_cache,fallback))
+        if src=='Orca' and not out[k]['workspace']:
+            out[k]['workspace']=out[k].get('branch') or label(r.get('workspace','').replace(chr(92),'/').split('/')[-1])
         if src=='Orca' and r.get('dispatchParent'):
             parent='Orca:'+r['dispatchParent']
             if parent in buckets and parent!=k:
@@ -526,8 +598,26 @@ def serve():
         except Exception as exc:
             respond(seq,dict(error=type(exc).__name__))
 
+    def remote_focus(seq, titles):
+        index = -1
+        try:
+            if os.name == 'nt' and titles:
+                index = navigation.invoke(dict(candidates=titles), probe=True)-10
+        finally:
+            respond(seq, index)
+
     def navigate(seq,target,event,prepare):
         try:
+            if isinstance(prepare,dict) and prepare.get('remote'):
+                opened=False
+                if not event.is_set() and navigation.invoke(prepare)==0:
+                    for delay in (.08,.15,.25,.4,.6,.8):
+                        if event.wait(delay):break
+                        if navigation.invoke(prepare,probe=True)==5:
+                            opened=True
+                            break
+                respond(seq,dict(opened=opened,cancelled=event.is_set()))
+                return
             if prepare:
                 spec=navigation.tab_spec(target["id"]) if target and target["source"]=="Orca" else None
                 respond(seq,dict(workspaceId=spec["workspaceId"],switchProject=spec["switchProject"]) if spec else {})
@@ -544,6 +634,8 @@ def serve():
             seq,key,prepare=json.loads(line)
             if key is None and prepare=='previews':
                 reader.submit(previews,seq)
+            elif key is None and isinstance(prepare,list):
+                navigator.submit(remote_focus,seq,prepare)
             elif key is None:
                 reader.submit(snapshot,seq)
             else:
