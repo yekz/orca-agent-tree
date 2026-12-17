@@ -315,6 +315,11 @@ footer{justify-content:flex-start}
 #report meter+small{min-width:60px;text-align:end}
 .hours{height:32px;gap:3px}
 .hours i{flex:1}
+#fields :is(h3,p,small){display:block;margin:0;padding-inline:14px;line-height:1.5;overflow-wrap:anywhere}
+#fields h3{font-size:13px;margin-block:5px 2px}
+#fields :is(p,small){font-size:12px;color:var(--dim);margin-bottom:5px}
+#fields #limits small{white-space:normal;padding-inline-start:66px;margin-top:-3px}
+#devices:not(:empty){border-top:1px solid var(--line);padding-top:6px}
 #limits{margin-block:8px;font-size:12px;border-top:1px solid var(--line);padding-block:6px}
 #limits label,#devices label{display:flex;align-items:center;gap:9px;padding:6px 14px;padding-inline-start:43px;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
 #limits input[type=number]{flex:none;margin-inline-start:auto;width:54px;background:var(--bg);border:1px solid var(--line);padding:2px}

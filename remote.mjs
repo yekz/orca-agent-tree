@@ -34,17 +34,17 @@ export function chats(host,agents){
    total:0,model:'',count:0,rounds:[],tasks:[],logs:[],progress:{}}
  })
 }
-export function remoteReader(){
+export function remoteReader(run=cli){
  let hosts=[],until=0
  return async input=>{
   if(Date.now()>until){
-   hosts=(await cli('host','list')).hosts.filter(h=>h.kind==='environment'&&/^[a-zA-Z0-9_-]+$/.test(h.id)).map(({id,name,platform})=>({id,name,platform:platform||''}))
+   hosts=(await run('host','list')).hosts.filter(h=>h.kind==='environment'&&/^[a-zA-Z0-9_-]+$/.test(h.id)).map(({id,name,platform})=>({id,name,platform:platform||''}))
    until=Date.now()+60000
   }
-  const selected=hosts.filter(h=>input?.ids?.includes(h.id))
+  const selected=hosts.filter(h=>Array.isArray(input?.excluded)?!input.excluded.includes(h.id):input?.ids?.includes(h.id))
   const results=await Promise.all(selected.map(async h=>{
    try{
-    const result=await cli('agent','list','--environment',h.id)
+    const result=await run('agent','list','--environment',h.id)
     return {nodes:chats(h,result.agents),warning:result.truncated?h.name:null}
    }catch{return {nodes:[],warning:h.name}}
   }))

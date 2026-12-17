@@ -78,6 +78,8 @@ const limits={...initialLimits}
 function limitSettings(){
  const root=$('#limits')
  root.replaceChildren()
+ settingText(root,'h3',L.alertTitle)
+ settingText(root,'p',L.alertHelp)
  for(const [key,label,max] of [['idle',L.idle+' · '+L.minutes,120],['context',L.context+' %',100],['speed',L.speed+' ↓ 75%'],['repeat',L.repeat+' ×3']]){
   const row=document.createElement('label'),box=document.createElement('input')
   box.type='checkbox';box.checked=!!limits[key]
@@ -95,7 +97,14 @@ function limitSettings(){
    try{localStorage.setItem('limits',JSON.stringify(limits))}catch{}
    draw()
   }
+  const desc=key+'Help'
+  box.setAttribute('aria-describedby',desc)
+  if(max){
+   value.setAttribute('aria-label',label)
+   value.setAttribute('aria-describedby',desc)
+  }
   root.append(row)
+  settingText(root,'small',L[desc],desc)
  }
 }
 try{Object.assign(limits,JSON.parse(localStorage.getItem('limits')||'{}'))}catch{}
@@ -166,19 +175,44 @@ const enabled=key=>!hiddenFields.has(key)
 const fields=$('#fields')
 let remoteIds=[],remoteBusy=false,remoteNext=0
 let remoteData={hosts:[],nodes:[],warnings:[]}
-try{remoteIds=JSON.parse(localStorage.getItem('remoteHosts')||'[]')}catch{}
+let excluded=[],legacy=null
+try{
+ const saved=JSON.parse(localStorage.getItem('remoteExcluded'))
+ if(Array.isArray(saved))excluded=saved
+ else{
+  const old=JSON.parse(localStorage.getItem('remoteHosts'))
+  if(Array.isArray(old))legacy=remoteIds=old
+ }
+}catch{}
+function saveDevices(){
+ try{
+  localStorage.setItem('remoteExcluded',JSON.stringify(excluded))
+  localStorage.removeItem('remoteHosts')
+ }catch{}
+}
+function settingText(parent,tag,text,id){
+ const el=document.createElement(tag)
+ el.textContent=text
+ if(id)el.id=id
+ parent.append(el)
+}
 function devices(){
  const box=$('#devices')
  box.replaceChildren()
+ if(!remoteData.hosts.length)return
+ settingText(box,'h3',L.deviceTitle)
+ settingText(box,'p',L.deviceHelp,'deviceHelp')
  for(const host of remoteData.hosts){
   const row=document.createElement('label'),check=document.createElement('input')
   check.type='checkbox'
-  check.checked=remoteIds.includes(host.id)
+  check.checked=!excluded.includes(host.id)
+  check.setAttribute('aria-describedby','deviceHelp')
   check.onchange=()=>{
-   remoteIds=check.checked?[...remoteIds,host.id]:remoteIds.filter(id=>id!==host.id)
-   try{localStorage.setItem('remoteHosts',JSON.stringify(remoteIds))}catch{}
+   excluded=check.checked?excluded.filter(id=>id!==host.id):[...excluded,host.id]
+   remoteIds=remoteData.hosts.map(h=>h.id).filter(id=>!excluded.includes(id))
+   saveDevices()
    remoteNext=0
-   remoteData.nodes=[]
+   remoteData.nodes=remoteData.nodes.filter(n=>!n.id.startsWith('Remote:'+host.id+':'))
    remoteData.focus=null
    void sync()
   }
@@ -198,8 +232,16 @@ async function pollRemote(){
  const ids=remoteIds
  remoteNext=Date.now()+(ids.length?3000:60000)
  try{
-  const result=await window.orca.plugin.request('remoteChats',{ids},{timeoutMs:13000})
+  const result=await window.orca.plugin.request('remoteChats',legacy?{ids}:{excluded},{timeoutMs:13000})
   if(ids===remoteIds&&Array.isArray(result?.hosts)){
+   if(legacy&&result.hosts.length){
+    // Old builds persisted an allowlist only after a manual change.
+    excluded=result.hosts.map(h=>h.id).filter(id=>!legacy.includes(id))
+    legacy=null
+    saveDevices()
+   }
+   remoteIds=result.hosts.map(h=>h.id).filter(id=>!excluded.includes(id))
+   if(remoteIds.length)remoteNext=Date.now()+3000
    remoteData=result
    for(const n of result.nodes){
     const before=remoteUpdates.get(n.id)
@@ -207,7 +249,7 @@ async function pollRemote(){
     if(n.last)remoteUpdates.set(n.id,n.last)
    }
    try{localStorage.setItem('remoteUpdates',JSON.stringify([...remoteUpdates].slice(-500)))}catch{}
-   if(data&&!busy&&ids.length){
+   if(data&&!busy&&(ids.length||remoteIds.length)){
     const next={...data,nodes:[...data.nodes.filter(n=>!n.remote),...result.nodes.map(n=>({...n}))]}
     next.focus=remoteFocus(next.nodes,data.localFocus)
     const changed=trackChanges(next)

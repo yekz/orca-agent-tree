@@ -1,3 +1,8 @@
+# 1.2.2
+
+- **Remote monitoring is now on by default** for paired Orca devices, including devices paired later. Agent Tree reads session titles, status and latest replies. Uncheck a device in settings to stop reading it. Existing device selections are preserved for currently paired devices.
+- Settings now explain remote monitoring and the four session alerts in all 15 supported languages. Help text wraps in narrow panels.
+
 # 1.2.1
 
 - Align device and alert checkboxes with field settings, use the Orca theme and keep threshold inputs compact.

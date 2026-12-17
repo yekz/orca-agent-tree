@@ -1,5 +1,13 @@
 export const languages = {
   "zh": {
+    "deviceTitle": "远程会话",
+    "deviceHelp": "已配对的设备默认显示会话标题、状态和最新回复。取消勾选后停止读取该设备。",
+    "alertTitle": "会话预警",
+    "alertHelp": "开启上方的「预警」后，执行中的会话满足以下任一条件时，标题旁会出现 ⚠。悬停可查看原因。",
+    "idleHelp": "连续这么多分钟没有新输出或工具活动。",
+    "contextHelp": "已用上下文达到模型窗口的设定比例。",
+    "speedHelp": "输出速度从至少 10 tok/s 降至原来的四分之一以下。",
+    "repeatHelp": "本轮同一条命令连续失败 3 次。",
     "approval": "等待批准",
     "bots": "独立 Bot",
     "botWait": "等待中",
@@ -84,6 +92,14 @@ export const languages = {
     "noTab": "无法定位会话，请确认标签页已打开"
   },
   "en": {
+    "deviceTitle": "Remote sessions",
+    "deviceHelp": "Paired devices show titles, status and latest replies by default. Uncheck a device to stop reading it.",
+    "alertTitle": "Session alerts",
+    "alertHelp": "Enable Alerts above. Hover over ⚠ on a running session to see why it appeared.",
+    "idleHelp": "Minutes without output or tool activity.",
+    "contextHelp": "Percentage of the context window used.",
+    "speedHelp": "Speed falls from ≥10 tok/s to below a quarter of that rate.",
+    "repeatHelp": "The same command fails three times in a row this turn.",
     "approval": "Approval required",
     "bots": "Standalone bots",
     "botWait": "Waiting",
@@ -168,6 +184,14 @@ export const languages = {
     "noTab": "Could not locate the session. Check that its tab is open."
   },
   "ja": {
+    "deviceTitle": "リモートセッション",
+    "deviceHelp": "ペアリング済み端末のタイトル、状態、最新の返信を標準で表示します。チェックを外すと取得を停止します。",
+    "alertTitle": "セッションの警告",
+    "alertHelp": "上の警告を有効にすると、実行中の ⚠ にカーソルを合わせて原因を確認できます。",
+    "idleHelp": "出力やツールの動作がない時間（分）。",
+    "contextHelp": "コンテキストの使用率が設定値に到達。",
+    "speedHelp": "10 tok/s 以上から元の速度の 4 分の 1 未満に低下。",
+    "repeatHelp": "このターンで同じコマンドが 3 回連続で失敗。",
     "approval": "承認待ち",
     "bots": "独立したBot",
     "botWait": "待機中",
@@ -252,6 +276,14 @@ export const languages = {
     "noTab": "セッションが見つかりません。タブを確認してください"
   },
   "ko": {
+    "deviceTitle": "원격 세션",
+    "deviceHelp": "페어링된 기기의 제목, 상태, 최신 답변을 기본으로 표시합니다. 선택을 해제하면 읽기를 중지합니다.",
+    "alertTitle": "세션 경고",
+    "alertHelp": "위에서 경고를 켜고 실행 중인 세션의 ⚠ 위에 마우스를 올리면 이유가 표시됩니다.",
+    "idleHelp": "출력이나 도구 활동이 없는 시간(분).",
+    "contextHelp": "컨텍스트 사용률이 설정값에 도달합니다.",
+    "speedHelp": "10 tok/s 이상에서 기존 속도의 25% 미만으로 떨어집니다.",
+    "repeatHelp": "이번 턴에 같은 명령이 3회 연속 실패합니다.",
     "approval": "승인 대기",
     "bots": "독립 봇",
     "botWait": "대기 중",
@@ -336,6 +368,14 @@ export const languages = {
     "noTab": "세션을 찾을 수 없습니다. 탭을 확인하세요"
   },
   "fr": {
+    "deviceTitle": "Sessions distantes",
+    "deviceHelp": "Titres, états et dernières réponses des appareils associés sont affichés par défaut. Décochez pour arrêter la lecture.",
+    "alertTitle": "Alertes de session",
+    "alertHelp": "Activez les alertes ci-dessus et survolez ⚠ sur une session en cours pour voir la cause.",
+    "idleHelp": "Minutes sans sortie ni activité des outils.",
+    "contextHelp": "Pourcentage de contexte utilisé.",
+    "speedHelp": "Le débit passe de 10 tok/s ou plus à moins du quart de sa valeur.",
+    "repeatHelp": "La même commande échoue trois fois de suite pendant ce tour.",
     "approval": "Approbation requise",
     "bots": "Bots indépendants",
     "botWait": "En attente",
@@ -420,6 +460,14 @@ export const languages = {
     "noTab": "Session introuvable. Vérifiez son onglet."
   },
   "de": {
+    "deviceTitle": "Remotesitzungen",
+    "deviceHelp": "Gekoppelte Geräte zeigen standardmäßig Titel, Status und letzte Antwort. Abwählen stoppt den Abruf.",
+    "alertTitle": "Sitzungswarnungen",
+    "alertHelp": "Warnungen oben aktivieren. Mit der Maus über ⚠ in laufenden Sitzungen fahren, um den Grund zu sehen.",
+    "idleHelp": "Minuten ohne Ausgabe oder Werkzeugaktivität.",
+    "contextHelp": "Belegter Anteil des Kontextfensters.",
+    "speedHelp": "Die Rate sinkt von mindestens 10 tok/s auf unter ein Viertel.",
+    "repeatHelp": "Derselbe Befehl scheitert in dieser Runde dreimal in Folge.",
     "approval": "Genehmigung erforderlich",
     "bots": "Eigenständige Bots",
     "botWait": "Wartet",
@@ -504,6 +552,14 @@ export const languages = {
     "noTab": "Sitzung nicht gefunden. Bitte Tab prüfen."
   },
   "es": {
+    "deviceTitle": "Sesiones remotas",
+    "deviceHelp": "Por defecto se muestran títulos, estados y últimas respuestas de dispositivos vinculados. Desmarca para detener la lectura.",
+    "alertTitle": "Alertas de sesión",
+    "alertHelp": "Activa las alertas arriba. Pasa el cursor sobre ⚠ en una sesión en curso para ver el motivo.",
+    "idleHelp": "Minutos sin salida ni actividad de herramientas.",
+    "contextHelp": "Porcentaje de contexto utilizado.",
+    "speedHelp": "La velocidad baja de al menos 10 tok/s a menos de la cuarta parte.",
+    "repeatHelp": "El mismo comando falla tres veces seguidas en este turno.",
     "approval": "Requiere aprobación",
     "bots": "Bots independientes",
     "botWait": "En espera",
@@ -588,6 +644,14 @@ export const languages = {
     "noTab": "No se encontró la sesión. Comprueba la pestaña."
   },
   "pt": {
+    "deviceTitle": "Sessões remotas",
+    "deviceHelp": "Por padrão, dispositivos pareados mostram títulos, estados e últimas respostas. Desmarque para parar a leitura.",
+    "alertTitle": "Alertas de sessão",
+    "alertHelp": "Ative os alertas acima. Passe o cursor sobre ⚠ em uma sessão ativa para ver o motivo.",
+    "idleHelp": "Minutos sem saída nem atividade de ferramentas.",
+    "contextHelp": "Percentual de contexto usado.",
+    "speedHelp": "A velocidade cai de pelo menos 10 tok/s para menos de um quarto.",
+    "repeatHelp": "O mesmo comando falha três vezes seguidas neste turno.",
     "approval": "Aprovação necessária",
     "bots": "Bots independentes",
     "botWait": "Aguardando",
@@ -672,6 +736,14 @@ export const languages = {
     "noTab": "Sessão não encontrada. Verifique a aba."
   },
   "ru": {
+    "deviceTitle": "Удалённые сеансы",
+    "deviceHelp": "По умолчанию видны названия, статусы и последние ответы сопряжённых устройств. Снимите флажок, чтобы остановить чтение.",
+    "alertTitle": "Предупреждения",
+    "alertHelp": "Включите предупреждения выше. Наведите курсор на ⚠ в активном сеансе, чтобы узнать причину.",
+    "idleHelp": "Минуты без вывода и активности инструментов.",
+    "contextHelp": "Доля занятого контекста.",
+    "speedHelp": "Скорость от 10 токенов/с упала более чем в четыре раза.",
+    "repeatHelp": "Одна команда завершилась ошибкой три раза подряд за этот ход.",
     "approval": "Нужно одобрение",
     "bots": "Отдельные боты",
     "botWait": "Ожидание",
@@ -756,6 +828,14 @@ export const languages = {
     "noTab": "Сеанс не найден. Проверьте вкладку."
   },
   "tr": {
+    "deviceTitle": "Uzak oturumlar",
+    "deviceHelp": "Eşlenen cihazların başlıkları, durumları ve son yanıtları varsayılan olarak gösterilir. Okumayı durdurmak için işareti kaldırın.",
+    "alertTitle": "Oturum uyarıları",
+    "alertHelp": "Yukarıdan uyarıları açın. Nedeni görmek için çalışan oturumdaki ⚠ üzerine gelin.",
+    "idleHelp": "Çıktı veya araç etkinliği olmayan dakika sayısı.",
+    "contextHelp": "Kullanılan bağlam yüzdesi.",
+    "speedHelp": "Hız en az 10 tok/s değerinden dörtte birin altına iner.",
+    "repeatHelp": "Bu turda aynı komut art arda üç kez başarısız olur.",
     "approval": "Onay bekleniyor",
     "bots": "Bağımsız botlar",
     "botWait": "Bekliyor",
@@ -840,6 +920,14 @@ export const languages = {
     "noTab": "Oturum bulunamadı. Sekmeyi kontrol edin."
   },
   "id": {
+    "deviceTitle": "Sesi jarak jauh",
+    "deviceHelp": "Judul, status, dan balasan terakhir perangkat yang dipasangkan tampil otomatis. Hapus centang untuk berhenti membaca.",
+    "alertTitle": "Peringatan sesi",
+    "alertHelp": "Aktifkan peringatan di atas. Arahkan kursor ke ⚠ pada sesi berjalan untuk melihat penyebabnya.",
+    "idleHelp": "Menit tanpa keluaran atau aktivitas alat.",
+    "contextHelp": "Persentase konteks yang terpakai.",
+    "speedHelp": "Kecepatan turun dari minimal 10 tok/s menjadi kurang dari seperempatnya.",
+    "repeatHelp": "Perintah yang sama gagal tiga kali berturut-turut pada giliran ini.",
     "approval": "Menunggu persetujuan",
     "bots": "Bot mandiri",
     "botWait": "Menunggu",
@@ -924,6 +1012,14 @@ export const languages = {
     "noTab": "Sesi tidak ditemukan. Periksa tab."
   },
   "hi": {
+    "deviceTitle": "दूरस्थ सत्र",
+    "deviceHelp": "जुड़े उपकरणों के शीर्षक, स्थिति और अंतिम उत्तर अपने आप दिखते हैं। पढ़ना रोकने के लिए चयन हटाएँ।",
+    "alertTitle": "सत्र चेतावनी",
+    "alertHelp": "ऊपर चेतावनी चालू करें। चालू सत्र में ⚠ पर कर्सर रखकर कारण देखें।",
+    "idleHelp": "बिना आउटपुट या टूल गतिविधि के मिनट।",
+    "contextHelp": "उपयोग किए गए संदर्भ का प्रतिशत।",
+    "speedHelp": "गति कम से कम 10 tok/s से घटकर एक चौथाई से कम हो जाए।",
+    "repeatHelp": "इस बारी में एक ही कमांड लगातार तीन बार विफल हो।",
     "approval": "अनुमोदन आवश्यक",
     "bots": "स्वतंत्र बॉट",
     "botWait": "प्रतीक्षा",
@@ -1008,6 +1104,14 @@ export const languages = {
     "noTab": "सत्र नहीं मिला। टैब जाँचें।"
   },
   "bn": {
+    "deviceTitle": "দূরবর্তী সেশন",
+    "deviceHelp": "জোড়া লাগানো ডিভাইসের শিরোনাম, অবস্থা ও সর্বশেষ উত্তর নিজে থেকেই দেখা যায়। পড়া বন্ধ করতে টিক তুলে দিন।",
+    "alertTitle": "সেশন সতর্কতা",
+    "alertHelp": "উপরে সতর্কতা চালু করুন। চলমান সেশনে ⚠ চিহ্নের ওপর কার্সর রাখলে কারণ দেখা যাবে।",
+    "idleHelp": "আউটপুট বা টুলের কাজ ছাড়া কেটে যাওয়া মিনিট।",
+    "contextHelp": "ব্যবহৃত প্রসঙ্গের শতাংশ।",
+    "speedHelp": "গতি অন্তত ১০ tok/s থেকে এক চতুর্থাংশের নিচে নামে।",
+    "repeatHelp": "এই পালায় একই কমান্ড পরপর তিনবার ব্যর্থ হয়।",
     "approval": "অনুমোদন প্রয়োজন",
     "bots": "স্বতন্ত্র বট",
     "botWait": "অপেক্ষমাণ",
@@ -1092,6 +1196,14 @@ export const languages = {
     "noTab": "সেশন পাওয়া যায়নি। ট্যাব দেখুন।"
   },
   "ar": {
+    "deviceTitle": "الجلسات البعيدة",
+    "deviceHelp": "تظهر عناوين الجلسات وحالتها وآخر رد على الأجهزة المقترنة تلقائيًا. أزل التحديد لإيقاف القراءة.",
+    "alertTitle": "تنبيهات الجلسة",
+    "alertHelp": "فعّل التنبيهات أعلاه ومرّر المؤشر فوق ⚠ في جلسة جارية لمعرفة السبب.",
+    "idleHelp": "الدقائق دون مخرجات أو نشاط للأدوات.",
+    "contextHelp": "النسبة المستخدمة من نافذة السياق.",
+    "speedHelp": "تنخفض السرعة من 10 رموز في الثانية على الأقل إلى أقل من الربع.",
+    "repeatHelp": "يفشل الأمر نفسه ثلاث مرات متتالية في هذه الجولة.",
     "approval": "بانتظار الموافقة",
     "bots": "بوتات مستقلة",
     "botWait": "قيد الانتظار",
@@ -1176,6 +1288,14 @@ export const languages = {
     "noTab": "تعذر العثور على الجلسة. تحقق من علامة التبويب"
   },
   "ur": {
+    "deviceTitle": "دور دراز سیشن",
+    "deviceHelp": "منسلک آلات کے عنوانات، حالت اور تازہ جواب خود بخود دکھتے ہیں۔ پڑھنا روکنے کے لیے نشان ہٹائیں۔",
+    "alertTitle": "سیشن کے انتباہات",
+    "alertHelp": "اوپر انتباہات فعال کریں۔ وجہ جاننے کے لیے جاری سیشن کے ⚠ پر کرسر رکھیں۔",
+    "idleHelp": "آؤٹ پٹ یا ٹول کی سرگرمی کے بغیر گزرے منٹ۔",
+    "contextHelp": "استعمال شدہ سیاق کی شرح۔",
+    "speedHelp": "رفتار کم از کم 10 ٹوکن فی سیکنڈ سے گھٹ کر ایک چوتھائی سے کم ہو جائے۔",
+    "repeatHelp": "اس باری میں ایک ہی کمانڈ مسلسل تین بار ناکام ہو۔",
     "approval": "منظوری درکار",
     "bots": "آزاد بوٹس",
     "botWait": "انتظار",

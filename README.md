@@ -43,7 +43,7 @@ Running sessions show elapsed turn time at the right edge. While a turn runs, th
 If the directory has not indexed the tag yet, use the Git install command below. Review the requested access before approving. The worker needs a trusted Python executable on the Orca host. Restart Orca after changing PATH.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.2.1
+orca plugin install yekz/orca-agent-tree@v1.2.2
 ```
 
 ## Execution details
@@ -56,7 +56,7 @@ Use the settings button beside Refresh to choose which fields appear on each row
 ![Task tree](media/tasks.png)
 ![Execution details](media/details.png)
 
-> Enable remote monitoring per paired device in settings. Agent Tree reads titles, status and the latest reply via the Orca CLI. Jumping to a uniquely matched remote chat through sidebar search requires Windows.
+> Paired devices are monitored by default. Turn off individual devices in settings. Agent Tree reads titles, status and the latest reply via the Orca CLI. Jumping to a uniquely matched remote chat through sidebar search requires Windows.
 
 > Full snapshots refresh every four seconds. Active Orca previews check for changes every 300 ms and can use the local Orca CLI to read in-progress chat text. Actual latency depends on the host. Check for conversation excerpts before sharing your screen.
 

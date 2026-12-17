@@ -72,3 +72,21 @@ test('remote workspace carries the platform, not the project',()=>{
  assert.equal(platformFor({platform:'darwin'},[]),'macOS')
  assert.equal(platformFor({},[]),'remote')
 })
+
+test('paired devices default on, including later additions, respecting exclusions',async()=>{
+ const {remoteReader}=await import('../remote.mjs')
+ const hosts=[{kind:'local',id:'local'},{kind:'environment',id:'mac'}]
+ const calls=[]
+ const run=async (cmd,...args)=>{
+  if(cmd==='host')return {hosts}
+  calls.push(args.at(-1))
+  return {agents:[]}
+ }
+ await remoteReader(run)({excluded:[]})
+ assert.deepEqual(calls,['mac'])
+ hosts.push({kind:'environment',id:'new'})
+ await remoteReader(run)({excluded:['mac']})
+ assert.deepEqual(calls,['mac','new'])
+ await remoteReader(run)({ids:[]})
+ assert.deepEqual(calls,['mac','new'])
+})

@@ -1,6 +1,6 @@
 # Local data and security
 
-Agent Tree is a trusted worker. It runs Node and a Python interpreter from the host PATH with the current user's access. Only approve a source you trust. The plugin has no telemetry. When enabled for a paired environment, it uses the Orca CLI to list chats on that device, including titles, status and the latest assistant message. No external account is required.
+Agent Tree is a trusted worker. It runs Node and a Python interpreter from the host PATH with the current user's access. Only approve a source you trust. The plugin has no telemetry. Monitoring is enabled by default for paired environments. Unless disabled per device in settings, it uses the Orca CLI to list chats on that device, including titles, status and the latest assistant message. No external account is required.
 
 For open native Orca chats, the collector can run the local Orca CLI with `agent read <session-id> --limit 1 --json` while a reply is streaming. It accepts an assistant message only for the matching chat and stored prefix. If the CLI is unavailable it uses saved journal text. The Markdown renderer uses a local tokenizer and does not fetch images, follow links or execute embedded HTML.
 
