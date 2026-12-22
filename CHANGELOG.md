@@ -1,3 +1,10 @@
+# 1.3.3
+
+- Read live task lists from Orca `update_steps` and `todo_write` tool calls (including Antigravity sessions and subagents) and render progress rows on nested nodes in the Current Session dock.
+- Render reasoning effort as a vertical proportional tier bar (green for lowest, blue for middle and below, red above middle) and fall back to Antigravity's `resumeCursor.model` suffix when `options.effort` is absent.
+- Display all currently running tasks side by side in the progress row, truncating overflow with an ellipsis while keeping the full list in the tooltip.
+- Compact snapshot payloads for older completed sessions so responses stay below Orca's 10,000-object limit.
+
 # 1.3.2
 
 - Highlight thinking activity with dedicated full-height purple bars and failed commands in red across inline sparklines, detail charts, and failed command rows.

@@ -107,11 +107,13 @@ summary{overflow:hidden}
 .model .channel{font-family:var(--orca-font-sans,system-ui);max-width:76px;flex:0 1 auto}
 .progressRow{margin:0 8px 5px 42px;font:12px/1.35 var(--orca-font-mono,monospace);color:var(--dim)}
 #current .progressRow{margin-inline-start:24px}
+#current .dockNode>.progressRow,#current .dockNode>.dockBranchStem>.progressRow{margin-inline-start:47px}
 #info .progressRow{margin:6px 0}
 .progressRow .line{gap:9px;flex-wrap:nowrap;padding:0;min-height:21px;min-width:0}
 .metric,.ctx{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;min-height:21px;border-radius:4px}
 .metric{flex:none}
 .activeTask{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:12px/1.35 var(--orca-font-sans,system-ui);color:#dd8c53;min-height:21px;border-radius:4px}
+.activeTask .taskSep{color:var(--dim);opacity:.8}
 .activeTask:hover{color:#dd8c53;background:transparent;text-decoration:underline}
 .ctx{margin-inline-start:auto}
 .ctx svg{fill:none;stroke:currentColor;stroke-width:2.7;transform:rotate(-90deg)}
@@ -203,6 +205,11 @@ button.metric[data-section=team]{background:transparent;text-decoration:none;tra
 .metric[data-section=team]:focus-visible{outline-offset:2px}
 
 .model .effort{flex:none;font-size:10px;opacity:.9}
+.model .effortMeter{display:inline-flex;flex-direction:column-reverse;justify-content:space-between;width:9px;height:12px;gap:1px;vertical-align:middle;opacity:1}
+.model .effortMeter>i{display:block;flex:1 1 0;min-height:1px;border-radius:1px;background:color-mix(in srgb,var(--dim) 34%,transparent)}
+.model .effortMeter.effort-low>i.on{background:#3fb950}
+.model .effortMeter.effort-mid>i.on{background:#58a6ff}
+.model .effortMeter.effort-high>i.on{background:#f85149}
 
 .languages{position:relative;font:12px var(--orca-font-mono,monospace);color:var(--dim);padding:5px}
 .languages select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}

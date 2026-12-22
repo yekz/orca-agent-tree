@@ -27,7 +27,7 @@
 أضف Python 3.10 أو أحدث إلى PATH وثبّت Agent Tree من الإضافات، ثم راجع أذونات العملية وافتح أيقونة الشجرة.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.3.2
+orca plugin install yekz/orca-agent-tree@v1.3.3
 ```
 
 ## تفاصيل التنفيذ

@@ -7,6 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import dsh
 import dsh_bridge
 import bot_watch
+from progress import steps_progress
 from activity import activity_rows, command_text, record_activity, record_thinking, record_worker_tool
 codex_home=Path(os.getenv("CODEX_HOME") or Path.home()/".codex").resolve()
 # Static registration only. Adapters must never be loaded from the monitored workspace.
@@ -258,6 +259,24 @@ def split_agy_model(raw):
     return value, None
 
 
+def agy_cursor_effort(links):
+    for link in reversed(links or ()):
+        handle = (link or {}).get('handle') or {}
+        if handle.get('agent') not in (None, 'antigravity'):
+            continue
+        cursor = handle.get('resumeCursor')
+        if not isinstance(cursor, str) or not cursor.startswith('{'):
+            continue
+        try:
+            model = json.loads(cursor).get('model')
+        except ValueError:
+            continue
+        _, effort = split_agy_model(model)
+        if effort:
+            return effort
+    return None
+
+
 def agy_subagent_meta(base, parent_sid, sub_id, window_hint=None):
     """Read bounded model/context/step metadata from Orca's local Antigravity transcript."""
     if not isinstance(parent_sid, str) or not parent_sid or not isinstance(sub_id, str):
@@ -357,7 +376,10 @@ def orca(opened=frozenset(), owners=None):
             handles={x.get('handle',{}).get('threadId') for x in links}
             fallback=next(iter(handles)) if len(handles)==1 else None
             start=b.get('startedAt') or b.get('requestedAt') or 0
-            turns[key]=dict(turnCount=counts.get(sid),effort=(ss.get('options') or {}).get('effort'),context=orca_context(b),chatName=ss.get('conversationName'),provider=ss.get('provider'),nativeId=(links[-1].get('handle') or {}).get('nativeId') if links else None,fallback=fallback,sid=sid,project=project,workspace=ss.get('location',{}).get('workspaceId') or project,id=key,parent=None,title=project or 'Orca',source='Orca',model=selected_model(ss),status=status(b.get('state')),start=start,last=b.get('completedAt') or start,detail='',logs=[],count=0,uid=b.get('userItemId'),tid=b.get('turnId'))
+            effort=(ss.get('options') or {}).get('effort')
+            if not effort and ss.get('provider')=='antigravity':
+                effort=agy_cursor_effort(links)
+            turns[key]=dict(turnCount=counts.get(sid),effort=effort,context=orca_context(b),chatName=ss.get('conversationName'),provider=ss.get('provider'),nativeId=(links[-1].get('handle') or {}).get('nativeId') if links else None,fallback=fallback,sid=sid,project=project,workspace=ss.get('location',{}).get('workspaceId') or project,id=key,parent=None,title=project or 'Orca',source='Orca',model=selected_model(ss),status=status(b.get('state')),start=start,last=b.get('completedAt') or start,detail='',logs=[],count=0,uid=b.get('userItemId'),tid=b.get('turnId'))
         for turn in turns.values():
             link=links_by_child.get(turn['sid'])
             if link:
@@ -419,6 +441,9 @@ def orca(opened=frozenset(), owners=None):
                     commands.append((t,cmd,parent))
                     name='OpenCode · @assignments'
                 v['count']+=1
+                if not v.get('progress'):
+                    proj=steps_progress(b,clean)
+                    if proj:v['progress']=proj
                 record_worker_tool(v,b)
                 record_activity(v,t,'tool',b.get('state','unknown'))
                 if len(v['logs'])<40:v['logs'].append(dict(time=t,name=name,command=command_text(b.get('input')),state=b.get('state','unknown')))
@@ -459,6 +484,9 @@ def orca(opened=frozenset(), owners=None):
                         name=b.get('name','Tool')
                         st_val=b.get('state','unknown')
                         sub['count']+=1
+                        if not sub.get('progress'):
+                            proj=steps_progress(b,clean)
+                            if proj:sub['progress']=proj
                         record_worker_tool(sub,b)
                         record_activity(sub,t,'tool',st_val)
                         if len(sub['logs'])<40:
@@ -560,7 +588,7 @@ def tree():
         v.update(parent=parent,title=x.get('label') or '@agent',start=x.get('startedAt') or pnode['start'],effort=x.get('effort') or v.get('effort') or sub.get('effort'),model=x.get('model') or v.get('model') or sub.get('model',''),status=status(x.get('state')))
         v['last']=max(v.get('last') or 0,v['start'],x.get('settledAt') or 0,sub.get('last') or 0)
         if x.get('lastMessage'):v['detail']=clean(x['lastMessage'])
-        for field in ('logs','activity','count','workerActivity','context','preview','reasoning','userText'):
+        for field in ('logs','activity','count','workerActivity','context','preview','reasoning','userText','progress'):
             if not v.get(field) and sub.get(field):
                 v[field]=sub[field]
         if v.get('steps') is None and sub.get('steps') is not None:
@@ -574,7 +602,9 @@ def tree():
             if not linked:continue
             v['model']=v['model'] or linked.get('model')
             v['effort']=v.get('effort') or linked.get('effort')
-            v['progress']=linked.get('progress')
+            linked_progress=linked.get('progress')
+            if linked_progress and (linked_progress.get('trees') or linked_progress.get('goal') or not v.get('progress')):
+                v['progress']=linked_progress
             v['tasks']=linked.get('tasks',[])
             # A provider draft may still belong to the previous Orca turn.
             if not v.get('context'):v['context']=linked.get('context')
@@ -746,13 +776,30 @@ def sessions_tree(rows,warnings):
         if tid in goals:r['progress']=dict(goal=goals[tid])
         if src=='OpenCode':title=r['session_title']
         logs=sorted((l for x in items for l in x['logs']),key=lambda l:l['time'],reverse=True)
-        activity=activity_rows(items,limit=120 if r['status']=='running' else 40)
+        live_turn=r['status'] in ('running','waiting','blocked')
+        is_orca=src=='Orca' or r.get('origin')=='orca_desktop'
+        if live_turn:
+            logs=logs[:24]
+            activity=activity_rows(items,limit=120)
+            kept_rounds=items[-16:]
+        elif is_orca:
+            logs=logs[:8]
+            activity=activity_rows(items,limit=16)
+            kept_rounds=items[-16:]
+        else:
+            logs=logs[:2]
+            activity=[]
+            kept_rounds=items[-1:]
         ws=str(r.get('botGroup') or r.get('workspace') or project).split('::')[-1].replace(chr(92),'/').lower()
         if project=='@workspace':ws=project
         ctx=r.get('context') or {}
         used,window=ctx.get('usedTokens'),ctx.get('windowTokens')
         ctx=dict(used=used,window=window,**({'estimated':True} if ctx.get('estimated') else {})) if isinstance(used,(int,float)) and used>=0 and isinstance(window,(int,float)) and window>0 else None
-        out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if src=="Orca" or r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=max(x['last'] for x in items),count=sum(x['count'] for x in items),logs=logs[:24],rounds=[summary(x) for x in reversed(items[-16:])],tasks=r.get('tasks',[]),progress=r.get('progress') or {},total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
+        last_ts=max(x['last'] for x in items)
+        prog=r.get('progress') or {}
+        if not live_turn and not is_orca and now()-last_ts>6*3600*1000:
+            prog={}
+        out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if src=="Orca" or r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=last_ts,count=sum(x['count'] for x in items),logs=logs,rounds=[summary(x) for x in reversed(kept_rounds)],tasks=r.get('tasks',[]),progress=prog,total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
         if activity:out[k]['activity']=activity
         if src=='DSH':
             parent_key=r.get('parent')
@@ -763,7 +810,7 @@ def sessions_tree(rows,warnings):
         if src=='Orca' and r.get('userText'):out[k]['userText']=r['userText']
         if r.get('workerActivity'):
             out[k]['workerActivity']=r['workerActivity']
-        if r.get('messages'):
+        if r.get('messages') and (live_turn or is_orca or now()-last_ts<=6*3600*1000):
             out[k]['messages']=[[role,excerpt(dict(preview=text))] for role,text in r['messages']]
         if 'nativeUnread' in r:out[k]['nativeUnread']=r['nativeUnread']
         if out[k]['failed']:

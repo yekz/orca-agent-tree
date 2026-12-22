@@ -119,8 +119,8 @@ test('progress segments run in task number order left to right',()=>{
   esc:x=>String(x??''),L:languages.zh,expandedTeams:new Set(),
   glyph:()=>'',taskNames:()=>({completed:'已完成',running:'进行中'})
  })
- assert.match(row,/class="activeTask"[^>]*title="#3 First active"/)
- assert.doesNotMatch(row,/#5 Second active<\/bdi>/)
+ assert.match(row,/class="activeTask"[^>]*title="#3 First active\n#5 Second active"/)
+ assert.match(row,/<bdi>#3 First active<\/bdi><span class="taskSep"> · <\/span><bdi>#5 Second active<\/bdi>/)
 })
 
 test('current session collapses like execution details and remembers state',()=>{

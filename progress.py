@@ -37,3 +37,28 @@ def project(val,clean):
         if rows:trees.append(dict(id=tr.get('id'),title=clean(tr.get('title'))[:120],rows=rows))
     tokens=val('tokenUsage').get('totals') or {}
     return dict(goal=goal,trees=trees,tokens=sum(tokens.get(k) or 0 for k in ('uncachedInputTokens','outputTokens','cacheReadTokens','cacheWriteTokens')) if tokens else None)
+
+
+_STEP_STATES={'done':'completed','completed':'completed','active':'running','in_progress':'running','running':'running','blocked':'blocked','failed':'blocked','skipped':'cancelled','cancelled':'cancelled'}
+
+
+def steps_progress(body,clean):
+    """Build a progress tree from an update_steps or todo_write tool-call body."""
+    if not isinstance(body,dict):return None
+    name=body.get('name')
+    inp=body.get('input')
+    if not isinstance(inp,dict):return None
+    if name=='update_steps':items=inp.get('steps')
+    elif name=='todo_write':items=inp.get('todos')
+    else:return None
+    if not isinstance(items,list) or not items:return None
+    rows=[]
+    for item in items:
+        if not isinstance(item,dict):continue
+        title=clean(item.get('title') or item.get('content'))[:140]
+        if not title:continue
+        state=_STEP_STATES.get(item.get('status'),'pending')
+        row=dict(title=title,level=0,state=state,progress=1 if state=='completed' else 0)
+        rows.append(row)
+    if not rows:return None
+    return dict(goal=None,trees=[dict(id='steps' if name=='update_steps' else 'todo',title='@tree',rows=rows)],tokens=None)

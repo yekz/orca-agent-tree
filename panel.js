@@ -11,6 +11,25 @@ function effortLabel(level){
  if(locale!=='zh')return level
  return ({none:'无',off:'关闭',minimal:'最低',low:'低',medium:'中',high:'高',xhigh:'极高',extrahigh:'极高',veryhigh:'很高',max:'最高',ultra:'超高',auto:'自动',adaptive:'自适应',enabled:'开启',disabled:'关闭',on:'开启',default:'默认'})[level.replace(/[_-]/g,'')]||level
 }
+function effortBadge(level,n){
+ const key=level.replace(/[_-]/g,'')
+ const engine=String(n.engine||n.source||'').toLowerCase()
+ let total=(engine==='antigravity'||engine==='codex')?4:3
+ let filled=null
+ if(/^(none|off|disabled)$/.test(key))filled=0
+ else if(key==='minimal'){total=5;filled=1}
+ else if(key==='low'){filled=total===5?2:1}
+ else if(key==='medium'){filled=total===5?3:2}
+ else if(key==='high'){filled=total===5?4:3}
+ else if(/^(xhigh|extrahigh|veryhigh)$/.test(key)){total=Math.max(total,4);filled=total===5?4:4}
+ else if(/^(max|ultra)$/.test(key)){total=5;filled=5}
+ const text=effortLabel(level)
+ if(filled===null)return `<span class="effort" title="${L.effort} · ${esc(text)}">${esc(text)}</span>`
+ const cls=filled<=0?'effort-off':filled===1?'effort-low':filled<=Math.ceil(total/2)?'effort-mid':'effort-high'
+ const bars=Array.from({length:total},(_,i)=>'<i'+(i<filled?' class="on"':'')+'></i>').join('')
+ const tip=`${L.effort} · ${text} (${filled}/${total})`
+ return `<span class="effort effortMeter ${cls}" title="${esc(tip)}" aria-label="${esc(tip)}">${bars}</span>`
+}
 const $=s=>document.querySelector(s), tree=$('#tree'), info=$('#info')
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const clock=t=>new Date(t).toTimeString().slice(0,8)
@@ -540,7 +559,7 @@ function modelBadge(n){
  const channel=({'dsh-opencode-go':'OC Go','dsh-opencode-free':'OC Free','workbuddy':'WorkBuddy','workbuddy-global':'WB Global','trae':'Trae','qoder':'Qoder','qoder-cn':'Qoder CN','qoderclicn':'Qoder CN','qodercn':'Qoder CN'})[provider]||provider
  const prefix=channel?'<span class="channel">'+esc(channel)+'</span>':''
  const level=String(n.effort??'').trim().toLowerCase()
- const effort=/^(default|none|off|minimal|low|medium|high|xhigh|extra[_-]?high|max|auto|adaptive|enabled|disabled|ultra|very[_-]?high|on)$/.test(level)?`<span class="effort" title="${L.effort} · `+level+'">'+effortLabel(level)+'</span>':''
+ const effort=/^(default|none|off|minimal|low|medium|high|xhigh|extra[_-]?high|max|auto|adaptive|enabled|disabled|ultra|very[_-]?high|on)$/.test(level)?effortBadge(level,n):''
  const elapsed=n.status==='running'&&Number.isFinite(n.turnStart)&&n.turnStart>0?
   '<time class="elapsed" dir="ltr" data-start="'+n.turnStart+'" title="'+esc(L.elapsed)+'">'+elapsedText(n.turnStart)+'</time>':''
  const columns={...signals(n),...secondary(n),elapsed,channel:prefix,icon,model:n.terminal&&!n.model?'':'<span class="modelName">'+esc(label)+'</span>',effort,context:contextRing(n)}
@@ -1108,7 +1127,8 @@ function renderCurrent(n){
  const node=k=>{
   const kids=visibleKids(k)
   let out='<div class="dockNode">'+item(k)
-  if(kids.length)out+='<div class="dockBranchStem"></div><div class="dockAgents">'+kids.map(node).join('')+'</div>'
+  if(kids.length)out+='<div class="dockBranchStem">'+progressRow(k)+'</div><div class="dockAgents">'+kids.map(node).join('')+'</div>'
+  else out+=progressRow(k)
   return out+workerLine(k)+'</div>'
  }
  const kids=visibleKids(n)
@@ -1197,8 +1217,8 @@ function progressRow(n,detail=false){
  if(!html&&(g||n.tasks?.length))html+=g?btn('goal',L.goal,g.state==='complete'?L.done:L.paused,''):btn('shared',L.shared,n.tasks.length,'')
  if(!html)return ''
  const activeKey=leaves.length?'plan':'shared'
- const active=(leaves.length?orderedTasks(leaves):n.tasks||[]).find(t=>t.state==='running'||t.state==='in_progress'||t.state==='active')
- if(active?.title)html+='<button class="activeTask" data-live="'+esc(n.id)+'" data-section="'+activeKey+'" title="'+esc(active.title)+'"><bdi>'+esc(active.title)+'</bdi></button>'
+ const actives=(leaves.length?orderedTasks(leaves):n.tasks||[]).filter(t=>(t.state==='running'||t.state==='in_progress'||t.state==='active')&&t.title)
+ if(actives.length)html+='<button class="activeTask" data-live="'+esc(n.id)+'" data-section="'+activeKey+'" title="'+esc(actives.map(t=>t.title).join('\n'))+'">'+actives.map(t=>'<bdi>'+esc(t.title)+'</bdi>').join('<span class="taskSep"> · </span>')+'</button>'
  return '<div class="progressRow">'+(leaves.length?'<button class="progressBar" data-live="'+esc(n.id)+`" data-section="plan" aria-label="${L.tree}">`+segments(leaves)+'</button>':'')+'<div class="line">'+html+'</div></div>'
 }
 function paintLive(){
