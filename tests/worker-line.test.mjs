@@ -10,7 +10,8 @@ const body=panel.slice(panel.indexOf('function workerLine('),panel.indexOf('func
 function render(node,enabled=true,L=languages.zh){
  return runInNewContext(body+';workerLine(node)',{
   node,esc:x=>String(x??''),L,enabled:()=>enabled,apps:{Orca:'orca',OpenCode:'opencode',DSH:'dsh'},
-  rowApp:n=>({Orca:'orca',OpenCode:'opencode',DSH:'dsh'})[n.engine]
+  rowApp:n=>({Orca:'orca',OpenCode:'opencode',DSH:'dsh'})[n.engine],
+  elapsedText:x=>x+''
  })
 }
 test('activity line includes thinking count and latest operation',()=>{
@@ -26,6 +27,60 @@ test('activity line follows the preview and is shown in the current dock',()=>{
  assert.ok(row.indexOf('class="preview"')>=0&&row.indexOf('class="preview"')<row.indexOf('out+=workerLine(n)'))
  assert.match(css,/#tree \.preview:has\(\+\.workerLine\)/)
  for(const strings of Object.values(languages))assert.equal(strings.workerCounts.length,5)
+})
+
+test('sparkline gives thinking its own colour and failed commands red',()=>{
+ const signals=panel.slice(panel.indexOf('function signals('),panel.indexOf('const initialLimits='))
+ const render=(activity,logs,n={})=>runInNewContext(signals+';signals(node)',{
+  node:{status:'running',terminal:false,activity,logs,...n},
+  data:{time:100000},metricsStore:{describe:()=>{
+   const bins=Array(24).fill(0),thinkBins=Array(24).fill(0),failBins=Array(24).fill(0),failIndex=0
+   let tools=0,thinking=0,failed=0
+   for(const [time,kind,state] of activity||[]){
+    if(kind==='thinking'){thinkBins[2]++;thinking++}
+    else{bins[5]++;tools++;if(state==='failed'){failBins[5]++;failed++}}
+   }
+   return {bins,thinkBins,failBins,tools,thinking,failed,quiet:0,repeated:false,drop:0,delta:0,commandFailed:failed}
+  }},
+  L:{activity:'Activity',calls:'calls',workerCounts:['thinking','tools','reads','searches','failed'],failed:'Failed',
+   idle:'Idle',minutes:'min',repeat:'Repeat',context:'Context',speed:'Speed'},esc:x=>String(x??''),
+  enabled:()=>true,limits:{idle:3,repeat:true,speed:true,context:90}
+ })
+ const html=render([[100000,'thinking','completed'],[99990,'tool','failed']])
+ assert.match(html.activity,/class="think"/)
+ assert.match(html.activity,/height:15px/)
+ assert.match(html.activity,/title="failed ×1"/)
+ assert.match(html.activity,/title="thinking ×1"/)
+ assert.match(css,/\.pulse i\.think\{[^}]*var\(--think\)/)
+  assert.match(css,/\.pulse i\.fail\{[^}]*var\(--fail\)/)
+ const plain=render([[100000,'tool','completed']])
+ assert.doesNotMatch(plain.activity,/class="think/)
+  assert.doesNotMatch(plain.activity,/class="[^"]*fail/)
+})
+
+test('worker line marks failed latest command in red without a left rail',()=>{
+ const html=render({status:'running',engine:'OpenCode',workerActivity:{tools:2,failed:1,latest:'npm test'},logs:[{state:'failed'}]})
+ assert.doesNotMatch(css,/\.workerLine:before\{/)
+ assert.match(css,/\.workerLine \.failedCommand\{[^}]*var\(--fail\)/)
+ assert.match(html,/class="failedCommand"/)
+ const ok=render({status:'running',engine:'OpenCode',workerActivity:{tools:2,failed:0,latest:'npm test'},logs:[{state:'completed'}]})
+ assert.doesNotMatch(ok,/class="failedCommand"/)
+})
+
+test('worker line shows a live countdown before counts',()=>{
+ const since=runInNewContext(body+';workerLine(node)',{
+  node:{status:'running',engine:'OpenCode',workerActivity:{thinking:1,tools:2,latest:'shell'},
+   activity:[[90000,'tool','completed']],logs:[{time:90000,state:'completed'}]},
+  esc:x=>String(x??''),L:languages.zh,enabled:()=>true,rowApp:()=>null,
+  elapsedText:x=>x===90000?'10s':'bad'
+ })
+ assert.match(since,/class="since"/)
+ assert.match(since,/data-start="90000"/)
+ assert.match(since,/>10s</)
+ assert.ok(since.indexOf('class="since"')<since.indexOf('<span>1 次思考'),since)
+ assert.match(css,/\.workerLine \.since\{[^}]*font-variant-numeric:tabular-nums/)
+ assert.ok(panel.indexOf('time[data-start]')>=0)
+ assert.ok(panel.indexOf('setInterval(()=>{syncAge();updateTimers()},1000)')>=0)
 })
 test('subagent preview falls back to reasoning when no assistant reply exists',()=>{
  const conversation=panel.slice(panel.indexOf('function conversation('),panel.indexOf('function bubble('))
@@ -43,7 +98,7 @@ test('subagent preview falls back to reasoning when no assistant reply exists',(
  assert.match(row,/rounds\[0\]\?\.reasoning/)
 })
 test('progress segments run in task number order left to right',()=>{
- const body=panel.slice(panel.indexOf('const taskNames='),panel.indexOf('function progressRow('))
+ const body=panel.slice(panel.indexOf('const taskNames='),panel.indexOf('function paintLive('))
  const render=rows=>runInNewContext(body+';segments(rows)',{
   rows,esc:x=>String(x??''),L:languages.zh,
   taskNames:()=>({completed:'已完成',pending:'待处理',cancelled:'已取消'})
@@ -54,6 +109,18 @@ test('progress segments run in task number order left to right',()=>{
  assert.match(html,/<i class="color-pending" style="width:0%">/)
  const plain=render([{title:'x',state:'completed',progress:1},{title:'y',state:'completed',progress:1}])
  assert.ok(plain.indexOf('title="x ')<plain.indexOf('title="y '))
+
+ const row=runInNewContext(body+';progressRow(node)',{
+  node:{id:'Orca:1',kids:[],progress:{trees:[{id:'t1',rows:[
+   {title:'#5 Second active',state:'running',number:5,progress:.2},
+   {title:'#2 Done',state:'completed',number:2,progress:1},
+   {title:'#3 First active',state:'running',number:3,progress:.5}
+  ]}]}},
+  esc:x=>String(x??''),L:languages.zh,expandedTeams:new Set(),
+  glyph:()=>'',taskNames:()=>({completed:'已完成',running:'进行中'})
+ })
+ assert.match(row,/class="activeTask"[^>]*title="#3 First active"/)
+ assert.doesNotMatch(row,/#5 Second active<\/bdi>/)
 })
 
 test('current session collapses like execution details and remembers state',()=>{

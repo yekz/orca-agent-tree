@@ -11,7 +11,7 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
-from activity import command_text
+from activity import activity_rows, command_text, finish_activity
 
 LIMIT = 100
 DETAIL = 10
@@ -174,7 +174,8 @@ def _state(ino=None, mtime=0):
                 model_cfg='', model_assistant='', effort='',
                 first=0, last=0,
                 users={}, assistants={}, conv=[],
-                tools={}, tool_count=0, automated=False, human_checked=False)
+                tools={}, tool_count=0, automated=False, human_checked=False,
+                activity=[])
 
 
 def _tool_use(state, block, stamp):
@@ -188,6 +189,9 @@ def _tool_use(state, block, stamp):
     state['tools'][key] = dict(time=stamp or state['last'],
                                name=_safe_name(block.get('name')),
                                command=command, state='unknown')
+    state['activity'].append([stamp or state['last'], 'tool', 'unknown', key])
+    if len(state['activity']) > 480:
+        del state['activity'][:240]
     state['tool_count'] += 1
 
 
@@ -202,6 +206,7 @@ def _tool_results(state, record):
         log = state['tools'].get(block.get('tool_use_id'))
         if log:
             log['state'] = 'failed' if block.get('is_error') else 'completed'
+            finish_activity(state, block.get('tool_use_id'), log['state'])
 
 
 def _user(state, record, stamp):
@@ -243,7 +248,7 @@ def _assistant(state, record, stamp):
     key = str(key) if isinstance(key, (str, int)) and str(key) else f'assistant-{len(state["assistants"])}'
     group = state['assistants'].get(key)
     if not group:
-        group = dict(texts=[], stop='', model='', time=stamp)
+        group = dict(texts=[], stop='', model='', time=stamp, thinking=False)
         state['assistants'][key] = group
         state['conv'].append(('assistant', key))
     if stamp and (not group['time'] or stamp > group['time']):
@@ -268,6 +273,11 @@ def _assistant(state, record, stamp):
                 group['texts'].append(text)
         elif kind == 'tool_use':
             _tool_use(state, block, stamp)
+        elif kind == 'thinking' and not group['thinking'] and isinstance(block.get('thinking'), str) and block['thinking'].strip():
+            group['thinking'] = True
+            state['activity'].append([group['time'] or state['last'], 'thinking', 'completed'])
+            if len(state['activity']) > 480:
+                del state['activity'][:240]
 
 
 def _consume(state, record):
@@ -448,6 +458,9 @@ def collect():
                 messages = _messages(state)
                 if messages:
                     row['messages'] = messages
+                samples = activity_rows([dict(activity=state['activity'])])
+                if samples:
+                    row['activity'] = samples
             rows.append(row)
             index += 1
     for key in list(_CACHE):

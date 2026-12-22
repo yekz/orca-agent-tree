@@ -113,7 +113,7 @@ def open_trae(node, cancelled=None):
 
 
 def antigravity_app(node):
-    if os.name != "nt" or node.get("source") != "Antigravity":
+    if os.name != "nt" or node.get("source") != "Antigravity" or node.get("parent") or node.get("harness") == "Orca":
         return None
     if not re.fullmatch(r"Antigravity:agy:[0-9a-fA-F-]{36}", node["id"]):
         return None

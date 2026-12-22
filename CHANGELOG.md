@@ -1,3 +1,10 @@
+# 1.3.2
+
+- Highlight thinking activity with dedicated full-height purple bars and failed commands in red across inline sparklines, detail charts, and failed command rows.
+- Show a live seconds counter since the last action at the start of the activity line (localized in all 15 languages).
+- Show the first currently running task next to the task progress counter in the in-progress color.
+- Read second-level Antigravity subagent activity, tool logs, model, reasoning effort, step count, and context usage from Orca's `producer_agent_id` journal items and local transcripts, without mixing subagent rows into parent turn metrics.
+
 # 1.3.1
 
 - Draw the task progress bar from the lowest task number to the highest (`#1` on the left), so completed earlier tasks sit on the left and a running or pending later task sits on the right. The task list in the dialog still shows the newest task first.

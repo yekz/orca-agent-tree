@@ -62,12 +62,18 @@ function markChanges(result){
 }
 function signals(n){
  if(n.status!=='running')return {}
- const {bins,quiet,repeated,drop,delta}=metricsStore.describe(n,data.time)
+ const {bins,thinkBins,failBins,tools,failed,quiet,repeated,drop,delta}=metricsStore.describe(n,data.time)
  n.delta=delta
  const max=Math.max(...bins,1)
- const hint=L.activity+' · 120s · '+n.logs.filter(l=>data.time-l.time<120000).length+' '+L.calls
- const activity=n.terminal&&!n.logs.length?'':'<span class="pulse" role="img" aria-label="'+esc(hint)+'" title="'+esc(hint)+'">'+
-  bins.map(v=>'<i style="height:'+(v?3+Math.round(11*v/max):1)+'px"></i>').join('')+'</span>'
+ const hint=L.activity+' · 120s · '+tools+' '+L.calls+(failed?' · '+failed+' '+L.workerCounts[4]:'')
+  const activity=n.terminal&&!n.logs.length?'':'<span class="pulse" role="img" aria-label="'+esc(hint)+'" title="'+esc(hint)+'">'+
+   bins.map((v,i)=>{
+    const think=thinkBins[i]>0,fail=failBins[i]>0
+    const h=think?15:v?3+Math.round(11*v/max):1
+    const cls=[think?'think':'',fail?'fail':''].filter(Boolean).join(' ')
+    const title=[fail?L.workerCounts[4]+' ×'+failBins[i]:'',think?L.workerCounts[0]+' ×'+thinkBins[i]:''].filter(Boolean).join(' · ')
+    return '<i'+(cls?' class="'+cls+'"':'')+(title?' title="'+esc(title)+'"':'')+' style="height:'+h+'px"></i>'
+   }).join('')+'</span>'
  const warnings=[]
  if(repeated&&limits.repeat)warnings.push(L.repeat+' ×3')
  if(quiet>=limits.idle*60000&&limits.idle)warnings.push(L.idle+' '+Math.floor(quiet/60000)+' '+L.minutes)
@@ -670,7 +676,11 @@ function workerLine(n){
  const labels=L.workerCounts
  const counts=['thinking','tools','reads','searches','failed'].map((key,i)=>a[key]?a[key]+' '+labels[i]:'').filter(Boolean).join(' · ')
  const hint=counts+'　'+(a.latest||'')
- return '<div class="workerLine'+(rowApp(n)?' hasVia':'')+'" title="'+esc(hint)+'"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 6.5a6 6 0 0 1-7.6 7.6L6 21.5a2.5 2.5 0 0 1-3.5-3.5l7.4-7.4A6 6 0 0 1 17.5 3L14 6.5l3.5 3.5z"/></svg><span>'+esc(counts)+'</span><bdi>'+esc(a.latest||'')+'</bdi></div>'
+ const lastFailed=n.logs?.[0]?.state==='failed'
+ const last=(n.activity||[]).reduce((t,e)=>Math.max(t,Number(e?.[0])||0),(n.logs||[]).reduce((t,l)=>Math.max(t,Number(l?.time)||0),0))
+ const sinceText=last?elapsedText(last):''
+ const since=last?'<time class="since" dir="ltr" data-start="'+last+'" title="'+esc(L.sinceAction||L.activity)+'" aria-label="'+esc(L.sinceAction||L.activity)+'">'+esc(sinceText)+'</time>':''
+ return '<div class="workerLine'+(rowApp(n)?' hasVia':'')+'" title="'+esc(hint)+'"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 6.5a6 6 0 0 1-7.6 7.6L6 21.5a2.5 2.5 0 0 1-3.5-3.5l7.4-7.4A6 6 0 0 1 17.5 3L14 6.5l3.5 3.5z"/></svg>'+since+'<span>'+esc(counts)+'</span><bdi'+(lastFailed?' class="failedCommand"':'')+'>'+esc(a.latest||'')+'</bdi></div>'
 }
 function conversation(turn,text,previous){
  const parts=text?text.split('\n\n---\n\n'):[]
@@ -897,17 +907,24 @@ function show(n){
  }
  const savedSections=[...info.querySelectorAll('.tasks')].map(d=>d.open);const pos=lastSelected===n.id?info.scrollTop:0,expanded=lastSelected===n.id&&info.querySelector('.history')?.open
  lastSelected=n.id
- const times=n.logs.map(l=>l.time),end=Math.max(...times),width=Math.max(60000,end-Math.min(...times)),bins=Array(36).fill(0)
- for(const t of times)bins[Math.max(0,35-Math.floor(36*(end-t)/width))]++
- const graph=times.length?'<div class="bars">'+bins.map(x=>'<i style="height:'+Math.max(1,x*29/Math.max(...bins))+'px;opacity:'+(x?1:.18)+'"></i>').join('')+`</div><div class="line hint">${L.activity} · `+times.length+` ${L.calls}<small>`+clock(end)+'</small></div>':''
+ const all=n.activity?.length?n.activity:n.logs.map(l=>[l.time,'tool',l.state])
+ const samples=all.filter(e=>e[1]!=='thinking'),times=all.map(e=>e[0])
+ const end=times.length?Math.max(...times):0,width=times.length?Math.max(60000,end-Math.min(...times)):60000
+ const bins=Array(36).fill(0),fails=Array(36).fill(0),thinks=Array(36).fill(0)
+ const slot=t=>Math.max(0,35-Math.floor(36*(end-t)/width))
+ for(const [t,kind,state] of all)if(kind==='thinking')thinks[slot(t)]++
+ for(const [t,kind,state] of samples){const i=slot(t);bins[i]++;if(state==='failed')fails[i]++}
+ const maxBin=Math.max(1,...bins)
+ const graph=times.length?'<div class="bars">'+bins.map((x,i)=>'<i class="'+[x?'':'off',thinks[i]?'think':'',fails[i]?'fail':''].filter(Boolean).join(' ')+'" style="height:'+(thinks[i]?29:Math.max(1,x*29/maxBin))+'px"></i>').join('')+`</div><div class="line hint">${L.activity} · `+samples.length+` ${L.calls}<small>`+clock(end)+'</small></div>':''
  const history=n.messages?.length?n.messages.map(([role,text])=>role==='user'?bubble(text):previewHtml(text)).join(''):n.rounds.map((r,i)=>'<div class="turn"><div class="line">'+(n.total>1?'#'+(n.total-i)+` ${L.turns}`:L.history)+'<small>'+esc(state(r.status))+' · '+esc(r.count)+` ${L.calls}</small></div><time>`+stamp(r.start)+'</time><div class="hint">'+esc(r.model)+'</div>'+(r.reply!==undefined?conversation(r,r.reply):'<p>'+esc(r.detail)+'</p>')+'</div>').join('')
  const opened=info.dataset.id===n.id?new Set(Array.from(info.querySelectorAll('.command[open]'),e=>e.dataset.log)):new Set()
  const logs=n.logs.map(l=>{
   const label=esc(l.name)+(l.command?' · '+esc(l.command):'')
   const line='<time>'+clock(l.time)+'</time><span class="title">'+label+'</span><small>'+esc(l.state==='completed'?L.done:state(l.state))+'</small>'
-  if(!l.command)return '<div class="line">'+line+'</div>'
+  const failed=l.state==='failed'||l.state==='error'
+  if(!l.command)return '<div class="line'+(failed?' failedLine':'')+'">'+line+'</div>'
   const key=String(l.time)
-  return '<details class="command" data-log="'+esc(key)+'" '+(opened.has(key)?'open':'')+'><summary class="line">'+line+'</summary><code>'+esc(l.command)+'</code></details>'
+  return '<details class="command'+(failed?' failedLine':'')+'" data-log="'+esc(key)+'" '+(opened.has(key)?'open':'')+'><summary class="line">'+line+'</summary><code>'+esc(l.command)+'</code></details>'
  }).join('')
  const extra=progressRow(n,true)+taskList(n.tasks,L.assignments)
  info.innerHTML='<div class="line"><b class="title" title="'+esc(n.title)+'">'+esc(n.title)+'</b><small>'+esc(state(n.status))+'</small></div><div class="hint">'+esc(n.model||n.source)+' · '+esc(n.count)+` ${L.calls} · `+stamp(n.last)+'</div>'+(n.status==='running'&&enabled("alerts")&&limits.idle&&metricsStore.describe(n,data.time).quiet>=limits.idle*60000?`<p>${L.idle} ≥ ${limits.idle} ${L.minutes}</p>`:'')+graph+extra+'<details class=history '+(expanded?'open':'')+'><summary>'+L.history+(n.total>1?'（'+esc(n.total)+` ${L.turns}）`:'')+'</summary>'+history+'</details>'+logs
@@ -1158,9 +1175,12 @@ function metrics(n,which){
  const members=n.kids||[],working=members.filter(m=>m.live)
  return {g,trees,tr,leaves,done,members,working}
 }
+function orderedTasks(rows){
+ return rows.some(t=>Number.isFinite(t.number))?[...rows].sort((a,b)=>(a.number??Infinity)-(b.number??Infinity)):rows
+}
 function segments(rows){
  if(!rows.length)return ''
- const ordered=rows.some(t=>Number.isFinite(t.number))?[...rows].sort((a,b)=>(a.number??Infinity)-(b.number??Infinity)):rows
+ const ordered=orderedTasks(rows)
  return '<span class="segments '+(ordered.length>14?'continuous':'')+'">'+ordered.map(t=>{
   const width=t.state==='pending'?0:Math.min(1,Math.max(0,t.progress||1))*100
   return '<span class="track" style="flex-grow:'+Number(t.weight||1)+'" title="'+esc(t.title+' · '+taskNames()[t.state])+'"><i class="color-'+t.state+'" style="width:'+width+'%"></i></span>'
@@ -1176,6 +1196,9 @@ function progressRow(n,detail=false){
  if(leaves.length)html+=btn('plan',L.progress,done+'/'+weight(leaves),done?'good':'')
  if(!html&&(g||n.tasks?.length))html+=g?btn('goal',L.goal,g.state==='complete'?L.done:L.paused,''):btn('shared',L.shared,n.tasks.length,'')
  if(!html)return ''
+ const activeKey=leaves.length?'plan':'shared'
+ const active=(leaves.length?orderedTasks(leaves):n.tasks||[]).find(t=>t.state==='running'||t.state==='in_progress'||t.state==='active')
+ if(active?.title)html+='<button class="activeTask" data-live="'+esc(n.id)+'" data-section="'+activeKey+'" title="'+esc(active.title)+'"><bdi>'+esc(active.title)+'</bdi></button>'
  return '<div class="progressRow">'+(leaves.length?'<button class="progressBar" data-live="'+esc(n.id)+`" data-section="plan" aria-label="${L.tree}">`+segments(leaves)+'</button>':'')+'<div class="line">'+html+'</div></div>'
 }
 function paintLive(){

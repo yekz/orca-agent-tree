@@ -1,5 +1,5 @@
 """Read-only OpenCode round history for Agent Tree. Include sanitized command summaries."""
-from activity import command_text
+from activity import activity_rows, command_text
 import re
 import sqlite3
 import time
@@ -100,8 +100,22 @@ def _read(db, cutoff):
             turn['last'] = max(turn['last'], last or start)
             turn['logs'].append(dict(time=last or start, command=command_text(command), name=safe(name, 60) or 'tool',
                                      state=safe(state, 30) or 'unknown'))
-        for turn in turns:
+        thinking = db.execute("""
+            SELECT time_created, time_updated
+            FROM session_part
+            WHERE session_id=? AND type='reasoning' AND time_updated>=?
+            ORDER BY time_updated DESC LIMIT 400
+        """, (sid, turns[0]['start'] - 1000)).fetchall() if turns else []
+        thinking = [row[0] or row[1] for row in thinking if row[0] or row[1]]
+        for index, turn in enumerate(turns):
+            bound = turns[index + 1]['start'] if index + 1 < len(turns) else None
             turn['logs'] = sorted(turn['logs'], key=lambda x:x['time'], reverse=True)[:40]
+            samples = [[at, 'thinking', 'completed'] for at in thinking
+                       if at >= turn['start'] and (bound is None or at < bound)]
+            samples += [[log['time'], 'tool', log['state']] for log in turn['logs']]
+            activity = activity_rows([dict(activity=samples)])
+            if activity:
+                turn['activity'] = activity
             nodes.append(turn)
     return sorted(nodes, key=lambda x:x['start'], reverse=True)
 

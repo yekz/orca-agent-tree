@@ -1,5 +1,5 @@
 import unittest
-from activity import record_worker_tool, record_thinking, operation_label
+from activity import activity_rows, finish_activity, record_activity, record_worker_tool, record_thinking, operation_label
 
 class WorkerActivityTests(unittest.TestCase):
     def test_current_turn_not_limited_to_display_log(self):
@@ -34,3 +34,25 @@ class WorkerActivityTests(unittest.TestCase):
         self.assertEqual(operation_label('read',{'path':'/private/.env'}),'read')
         self.assertEqual(operation_label('read',{'path':'/private/panel.js'}),'read panel.js')
         self.assertEqual(operation_label('grep',{'pattern':'sensitive'}),'grep')
+
+    def test_activity_samples_keep_only_time_kind_and_state(self):
+        turn = {}
+        record_activity(turn, 1000, 'tool', 'failed', ref='call-1')
+        record_activity(turn, 2000, 'thinking')
+        record_activity(turn, 3000, 'tool', 'running', ref='call-2')
+        finish_activity(turn, 'call-2', 'completed')
+        self.assertEqual(turn['activity'], [[1000, 'tool', 'failed', 'call-1'], [2000, 'thinking', 'completed'],
+                                            [3000, 'tool', 'completed', 'call-2']])
+        merged = activity_rows([turn], limit=2)
+        self.assertEqual(merged, [[2000, 'thinking', 'completed'], [3000, 'tool', 'completed']])
+        self.assertNotIn('command', str(merged))
+        self.assertNotIn('input', str(merged))
+
+    def test_invalid_activity_and_error_states(self):
+        turn = {}
+        self.assertIsNone(record_activity(turn, 0, 'tool'))
+        self.assertIsNone(record_activity(turn, 'x', 'tool'))
+        self.assertIsNone(record_activity(turn, True, 'tool'))
+        record_activity(turn, 1000, 'tool', 'error')
+        record_activity(turn, 2000, 'tool', 'weird')
+        self.assertEqual(activity_rows([turn]), [[1000, 'tool', 'failed'], [2000, 'tool', 'unknown']])

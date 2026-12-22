@@ -1,6 +1,6 @@
 """Read only native Codex thread relations and tool metadata. Includes short assistant previews."""
 import datetime
-from activity import tool_command
+from activity import activity_rows, finish_activity, settle_activity, tool_command
 import json
 import os
 import sqlite3
@@ -24,7 +24,7 @@ def _scan(file, child):
     if (not cache or cache["ino"] != st.st_ino or cache["size"] > st.st_size
             or (cache["size"] == st.st_size and cache["mtime"] != st.st_mtime_ns)):
         cache = dict(ino=st.st_ino, size=-1, pos=0, skip=0, status="unknown",
-                     last=0, turn=None, count=0, logs=[])
+                     last=0, turn=None, count=0, logs=[], activity=[])
         _CACHE[file] = cache
     if cache["size"] == st.st_size:
         return cache
@@ -42,7 +42,7 @@ def _scan(file, child):
             if not first and not any(k in line[:150] for k in (b'event_msg', b'response_item')):
                 continue
             # Only parse lifecycle events and tool metadata, never emit tool inputs.
-            if not first and not any(k in line[:240] for k in (b'task_', b'turn_aborted', b'turn_failed', b'call', b'assistant', b'token_count')):
+            if not first and not any(k in line[:240] for k in (b'task_', b'turn_aborted', b'turn_failed', b'call', b'assistant', b'token_count', b'"reasoning"')):
                 continue
             try:
                 # Large outputs can contain binary attachments. Only the header is used.
@@ -70,6 +70,7 @@ def _scan(file, child):
                         for log in cache["logs"]:
                             if log["state"] == "running":
                                 log["state"] = "unknown"
+                        settle_activity(cache, "interrupted" if kind == "turn_aborted" else "unknown")
                 elif kind=='token_count':
                     info=payload.get('info') or {}
                     if info.get('model_context_window'):
@@ -80,19 +81,49 @@ def _scan(file, child):
                     if text and not text.startswith("gAAAA"):cache["preview"]=text[:800]
                 elif record["type"] == "response_item" and kind in _CALLS:
                     cache["count"] += 1
+                    state = "running" if payload.get("call_id") else payload.get("status") or "unknown"
                     cache["logs"].insert(0,dict(time=t, command=tool_command(payload), name=str(payload.get("name") or kind)[:80],
-                                                state="running" if payload.get("call_id") else payload.get("status") or "unknown", ref=payload.get("call_id")))
+                                                state=state, ref=payload.get("call_id")))
                     del cache["logs"][30:]
+                    ref = payload.get("call_id")
+                    cache["activity"].append([t, "tool", state, ref])
+                    if len(cache["activity"]) > 480:
+                        del cache["activity"][:240]
+                elif kind == "reasoning" and record["type"] == "response_item":
+                    cache["activity"].append([t, "thinking", "completed"])
+                    if len(cache["activity"]) > 480:
+                        del cache["activity"][:240]
                 elif kind in ("function_call_output","custom_tool_call_output") and payload.get("call_id"):
                     for log in cache["logs"]:
                         if log["ref"] == payload["call_id"]:
-                            log["state"] = "completed"
+                            outcome = "failed" if _failed_output(payload) else "completed"
+                            log["state"] = outcome
+                            finish_activity(cache, payload["call_id"], outcome)
                             break
                 cache["last"] = max(cache["last"], t)
             except (ValueError, TypeError, AttributeError, KeyError):
                 continue
     cache.update(size=st.st_size, mtime=st.st_mtime_ns)
     return cache
+
+
+def _failed_output(payload):
+    """Recognize explicit failure headers without storing any tool output."""
+    if payload.get("is_error") or payload.get("status") in ("failed", "error"):
+        return True
+    output = payload.get("output")
+    if isinstance(output, list):
+        head = " ".join(str(block.get("text", "")) for block in output[:3] if isinstance(block, dict))[:600]
+    elif isinstance(output, str):
+        head = output[:600]
+    else:
+        head = ""
+    if "Script failed" in head:
+        return True
+    compact = head.replace(" ", "")
+    if '"exit_code":' in compact:
+        return '"exit_code":0' not in compact
+    return False
 
 
 def collect():
@@ -129,5 +160,6 @@ def collect():
             result.append(dict(id="codex:"+r["id"], parent="codex:"+p if p in ids else None,
                 project=Path(r["cwd"]).name,workspace=r["cwd"],origin=r["originator"],title=title if p else (r["name"] or r["title"] or title),source="Codex",model=r["model"] or "",status=status,start=start,last=last,
                 detail=detail,logs=[dict(time=x["time"],name=x["name"],command=x.get("command",""),state=x["state"]) for x in c.get("logs",[])],
+                activity=activity_rows([dict(activity=c.get("activity",[]))]),
                 turnStart=c.get("turnStart"),turnCount=c.get("turns"),preview=c.get("preview",""),context=c.get("context"),count=c.get("count",0),root_turn_id=c.get("turn")))
         return result

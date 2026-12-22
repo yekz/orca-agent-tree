@@ -83,3 +83,70 @@ def record_worker_tool(turn, body):
     # Journal rows arrive newest first.
     if 'latest' not in stats:
         stats['latest'] = operation_label(name, body.get('input'))
+
+
+ACTIVITY_LIMIT = 240
+
+def normalize_activity_state(state):
+    value = str(state or '').lower()
+    if value in ('failed', 'error'):
+        return 'failed'
+    if value in ('completed', 'done', 'succeeded', 'success'):
+        return 'completed'
+    if value == 'running':
+        return 'running'
+    return 'unknown'
+
+
+def record_activity(node, at, kind, state='completed', ref=None, dedupe=False, limit=ACTIVITY_LIMIT):
+    """Keep one bounded timestamp sample. Never stores commands, paths or reasoning text."""
+    if not isinstance(at, (int, float)) or isinstance(at, bool) or at <= 0:
+        return None
+    stamp = int(at)
+    entries = node.setdefault('activity', [])
+    if dedupe and any(e[0] == stamp and e[1] == kind for e in entries[-32:]):
+        return None
+    entry = [stamp, 'thinking' if kind == 'thinking' else 'tool', normalize_activity_state(state)]
+    if isinstance(ref, str) and ref:
+        entry.append(ref)
+    entries.append(entry)
+    if len(entries) > limit * 2:
+        entries.sort(key=lambda item: item[0])
+        del entries[:len(entries) - limit]
+    return entry
+
+
+def finish_activity(node, ref, state):
+    """Update the matching running sample when a tool result arrives."""
+    if not isinstance(ref, str) or not ref:
+        return
+    for entry in reversed(node.get('activity') or []):
+        if len(entry) > 3 and entry[3] == ref:
+            entry[2] = normalize_activity_state(state)
+            return
+
+
+def settle_activity(node, state='unknown'):
+    """Close samples that can no longer finish, such as calls at turn end."""
+    value = normalize_activity_state(state)
+    for entry in node.get('activity') or []:
+        if isinstance(entry, list) and len(entry) > 2 and entry[2] == 'running':
+            entry[2] = value
+
+
+def activity_rows(items, limit=ACTIVITY_LIMIT):
+    """Merge adapter activity samples, normalize them and keep the newest window."""
+    entries = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        for entry in item.get('activity') or []:
+            if not isinstance(entry, (list, tuple)) or len(entry) < 3:
+                continue
+            at, kind, state = entry[:3]
+            if not isinstance(at, (int, float)) or isinstance(at, bool) or at <= 0:
+                continue
+            entries.append([int(at), 'thinking' if kind == 'thinking' else 'tool',
+                            normalize_activity_state(state)])
+    entries.sort(key=lambda x: x[0])
+    return entries[-limit:]

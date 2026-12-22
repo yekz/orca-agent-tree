@@ -1,4 +1,4 @@
-import sqlite3,json,re,time,threading,os
+import sqlite3,json,re,time,threading,os,hashlib,datetime
 from contextlib import closing
 from pathlib import Path
 import sys
@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import dsh
 import dsh_bridge
 import bot_watch
-from activity import command_text, record_thinking, record_worker_tool
+from activity import activity_rows, command_text, record_activity, record_thinking, record_worker_tool
 codex_home=Path(os.getenv("CODEX_HOME") or Path.home()/".codex").resolve()
 # Static registration only. Adapters must never be loaded from the monitored workspace.
 ADAPTERS = ("open_watch", "codex_watch", "antigravity_watch", "qoder_watch", "trae_watch")
@@ -241,10 +241,108 @@ def merge_providers(data, owners):
     return data
 
 
+_AGY_EFFORTS = ('xhigh', 'extra-high', 'very-high', 'minimal', 'medium', 'high', 'low', 'none')
+_AGY_CACHE = {}
+_ENGINES = {'opencode':'OpenCode', 'dsh':'DSH', 'codex':'Codex', 'antigravity':'Antigravity',
+            'trae':'Trae', 'qoder':'Qoder', 'qoder-cn':'Qoder CN'}
+
+
+def split_agy_model(raw):
+    if not isinstance(raw, str):
+        return '', None
+    value = raw.strip()
+    lower = value.lower()
+    for suffix in _AGY_EFFORTS:
+        if lower.endswith('-' + suffix) and len(value) > len(suffix) + 1:
+            return value[:-len(suffix) - 1], suffix
+    return value, None
+
+
+def agy_subagent_meta(base, parent_sid, sub_id, window_hint=None):
+    """Read bounded model/context/step metadata from Orca's local Antigravity transcript."""
+    if not isinstance(parent_sid, str) or not parent_sid or not isinstance(sub_id, str):
+        return {}
+    if not re.fullmatch(r'[0-9a-fA-F-]{36}', sub_id):
+        return {}
+    bucket = hashlib.sha256(parent_sid.encode()).hexdigest()[:32]
+    path = base / 'agy-sessions' / bucket / 'brain' / sub_id / '.system_generated' / 'logs' / 'transcript.jsonl'
+    try:
+        if path.is_symlink() or not path.is_file():
+            return {}
+        st = path.stat()
+    except OSError:
+        return {}
+    key = (str(path), st.st_mtime_ns, st.st_size, window_hint)
+    cached = _AGY_CACHE.get(key)
+    if cached is not None:
+        return dict(cached)
+    steps = 0
+    raw_model = ''
+    used = None
+    last_ts = 0
+    try:
+        with path.open('rb', buffering=65536) as stream:
+            for line in stream:
+                if b'"PLANNER_RESPONSE"' not in line[:400]:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if rec.get('type') != 'PLANNER_RESPONSE':
+                    continue
+                steps += 1
+                if isinstance(rec.get('model'), str) and rec['model'].strip():
+                    raw_model = rec['model'].strip()
+                in_tok = rec.get('input_tokens')
+                cache_tok = rec.get('cache_read_tokens')
+                out_tok = rec.get('output_tokens')
+                if any(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (in_tok, cache_tok, out_tok)):
+                    total = sum(int(v) for v in (in_tok, cache_tok, out_tok)
+                                if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0)
+                    if total > 0:
+                        used = total
+                ts = rec.get('created_at')
+                if isinstance(ts, str) and ts:
+                    try:
+                        t = int(datetime.datetime.fromisoformat(ts.replace('Z', '+00:00')).timestamp() * 1000)
+                        last_ts = max(last_ts, t)
+                    except ValueError:
+                        pass
+    except OSError:
+        return {}
+    model, effort = split_agy_model(raw_model)
+    result = {}
+    if model:
+        result['model'] = model
+    if effort:
+        result['effort'] = effort
+    if steps > 0:
+        result['steps'] = steps
+    if used is not None:
+        if model.lower().startswith('gemini'):
+            window = 1048576
+        elif isinstance(window_hint, (int, float)) and window_hint > 0 and not model:
+            window = int(window_hint)
+        else:
+            window = None
+        if window:
+            result['context'] = dict(usedTokens=used, windowTokens=window, estimated=True)
+    if last_ts:
+        result['last'] = last_ts
+    if len(_AGY_CACHE) > 256:
+        _AGY_CACHE.clear()
+    _AGY_CACHE[key] = result
+    return dict(result)
+
+
 def orca(opened=frozenset(), owners=None):
-    db=Path(os.environ.get('ORCA_USER_DATA_PATH') or dsh.orca_base())/'agent-session-domain.db'
+    base=Path(os.environ.get('ORCA_USER_DATA_PATH') or dsh.orca_base())
+    db=base/'agent-session-domain.db'
     with closing(sqlite3.connect(db.as_uri()+'?mode=ro',uri=True,timeout=.6)) as d:
         d.execute('begin')
+        has_producer=any(c[1]=='producer_agent_id' for c in d.execute("pragma table_info(journal_items)"))
+        root_only=' and producer_agent_id is null' if has_producer else ''
         sessions={k:json.loads(v) for k,v in d.execute('select session_id,record_json from agent_session_records')}
         if owners is not None:owners.update(provider_owners(sessions))
         counts=dict(d.execute("select session_id,count(*) from journal_items where kind='turn' and hidden=0 group by session_id"))
@@ -275,14 +373,21 @@ def orca(opened=frozenset(), owners=None):
             snippet=latest_reasoning(d,turn['sid'],turn['id'])
             if snippet:
                 turn['reasoning']=snippet
-        for parent,count in d.execute("select turn_item_id,count(*) from journal_items where hidden=0 and message_role='reasoning' group by turn_item_id"):
+        for parent,count in d.execute(f"select turn_item_id,count(*) from journal_items where hidden=0 and message_role='reasoning'{root_only} group by turn_item_id"):
             if parent in turns:
                 record_thinking(turns[parent],count)
+        # Only timestamps are kept for the sparkline; the reasoning text is never sent here.
+        for parent,at in d.execute(f"""select turn_item_id, json_extract(payload_json,'$.observedAt')
+            from (select * from journal_items where hidden=0 and message_role='reasoning'{root_only}
+                  order by rowid desc limit 1600)
+            where json_extract(payload_json,'$.observedAt')>=?""",(now()-12*60*1000,)):
+            if parent in turns:
+                record_activity(turns[parent],at,'thinking')
         for parent,payload in d.execute("select turn_item_id,payload_json from journal_items where hidden=0 and kind in ('question','approval') order by rowid"):
             if parent in turns:
                 record_prompt(turns[parent],json.loads(payload))
         by_user={v['uid']:v for v in turns.values() if v['uid']}
-        for key,parent,tid,kind,role,data in d.execute("""select item_id,turn_item_id,codex_thread_id,kind,message_role,payload_json from journal_items where hidden=0 and (kind='tool-call' or message_role in ('user','assistant') or codex_thread_id is not null or item_id like 'orca:subagent%') order by rowid desc limit 12000"""):
+        for key,parent,tid,kind,role,data in d.execute(f"""select item_id,turn_item_id,codex_thread_id,kind,message_role,payload_json from journal_items where hidden=0{root_only} and (kind='tool-call' or message_role in ('user','assistant') or codex_thread_id is not null or item_id like 'orca:subagent%') order by rowid desc limit 12000"""):
             v=turns.get(parent)
             if key in by_user:
                 u=by_user[key]
@@ -315,10 +420,86 @@ def orca(opened=frozenset(), owners=None):
                     name='OpenCode · @assignments'
                 v['count']+=1
                 record_worker_tool(v,b)
+                record_activity(v,t,'tool',b.get('state','unknown'))
                 if len(v['logs'])<40:v['logs'].append(dict(time=t,name=name,command=command_text(b.get('input')),state=b.get('state','unknown')))
             elif key.startswith('orca:subagent'):
                 for x in b.get('blocks',[]):
-                    if x.get('type')=='subagent':native['codex:'+x['id']]=(parent,x)
+                    if x.get('type')=='subagent' and isinstance(x.get('id'),str) and x['id']:
+                        native.setdefault(x['id'],(parent,x,dict(logs=[],count=0,last=0)))
+        if has_producer and native:
+            sub_targets={}
+            parent_sids=set()
+            for sub_id,(parent,x,sub) in native.items():
+                pturn=turns.get(parent)
+                if not pturn:continue
+                psid=pturn['sid']
+                parent_sids.add(psid)
+                sub['start']=x.get('startedAt') or pturn['start']
+                sub['_running']=status(x.get('state'))=='running'
+                sub_targets[(psid,sub_id)]=sub
+            if parent_sids and sub_targets:
+                sids_list=sorted(parent_sids)
+                subs_list=sorted({sub_id for _,sub_id in sub_targets})
+                s_ph=','.join('?'*len(sids_list))
+                a_ph=','.join('?'*len(subs_list))
+                for psid,sub_id,kind,role,data in d.execute(f"""select session_id,producer_agent_id,kind,message_role,payload_json
+                    from journal_items
+                    where session_id in ({s_ph}) and hidden=0 and producer_agent_id in ({a_ph})
+                      and (kind='tool-call' or message_role in ('user','assistant','reasoning'))
+                    order by ordinal desc,rowid desc""",sids_list+subs_list):
+                    sub=sub_targets.get((psid,sub_id))
+                    if not sub:continue
+                    try:
+                        a=json.loads(data);b=a.get('body') or {}
+                    except (ValueError,TypeError,AttributeError):
+                        continue
+                    t=a.get('observedAt') or sub['start']
+                    sub['last']=max(t,sub['last'])
+                    if kind=='tool-call':
+                        name=b.get('name','Tool')
+                        st_val=b.get('state','unknown')
+                        sub['count']+=1
+                        record_worker_tool(sub,b)
+                        record_activity(sub,t,'tool',st_val)
+                        if len(sub['logs'])<40:
+                            sub['logs'].append(dict(time=t,name=name,command=command_text(b.get('input')),state=st_val))
+                    elif role=='reasoning':
+                        sub['_thinking']=sub.get('_thinking',0)+1
+                        record_activity(sub,t,'thinking')
+                        if sub.get('_running') and 'reasoning' not in sub:
+                            blocks=b.get('blocks') or []
+                            text=' '.join(z.get('text','') for z in blocks if isinstance(z,dict) and z.get('type')=='text').strip()
+                            if text:
+                                snippet=excerpt({'preview':text})
+                                sub['reasoning']='…'+snippet[-499:] if len(snippet)>500 else snippet
+                    elif role=='assistant' and sub.get('paragraphs',0)<8 and len(sub.get('preview',''))<4096:
+                        blocks=b.get('blocks') or []
+                        message=' '.join(z.get('text','') for z in blocks if isinstance(z,dict) and z.get('type')=='text').strip()
+                        if message and message!='Viewed image':
+                            sub['preview']=message+('\n\n---\n\n'+sub['preview'] if sub.get('preview') else '')
+                            sub['paragraphs']=sub.get('paragraphs',0)+1
+                    elif role=='user' and 'userText' not in sub:
+                        blocks=b.get('blocks') or []
+                        text=' '.join(z.get('text','') for z in blocks if isinstance(z,dict) and z.get('type')=='text').strip()
+                        if text:
+                            sub['userText']=excerpt(dict(preview=text))[:1500]
+            for sub_id,(parent,x,sub) in native.items():
+                thinking=sub.pop('_thinking',0)
+                sub.pop('_running',None)
+                sub.pop('paragraphs',None)
+                if thinking:
+                    record_thinking(sub,thinking)
+                pturn=turns.get(parent)
+                if not pturn:continue
+                is_agy=pturn.get('provider')=='antigravity' or str(x.get('run') or '').startswith('acp-child-run:')
+                if is_agy:
+                    window_hint=(pturn.get('context') or {}).get('windowTokens')
+                    meta=agy_subagent_meta(base,pturn['sid'],sub_id,window_hint)
+                    for field in ('model','effort','context','steps'):
+                        if meta.get(field) is not None and not sub.get(field):
+                            sub[field]=meta[field]
+                    if meta.get('last'):
+                        sub['last']=max(sub.get('last') or 0,meta['last'])
     return turns,commands,native,threads
 
 def match(v,calls):
@@ -356,11 +537,34 @@ def tree():
                     v['parent']=next((g['id'] for g in group if g['tid'] and g['tid']==v.get('root_turn_id')),max(eligible,key=lambda g:g['start'])['id'] if eligible else None)
                 nodes[v['id']]=v
         except Exception as e:warnings.append(mod+' @readError '+type(e).__name__)
-    for k,(parent,x) in native.items():
-        v=nodes.setdefault(k,dict(id=k,source='Codex',logs=[],count=0,detail='',last=0))
-        v.update(parent=parent,title=x.get('label') or '@agent',start=x.get('startedAt') or nodes[parent]['start'],effort=x.get('effort') or v.get('effort'),model=x.get('model') or v.get('model',''),status=status(x['state']))
-        v['last']=max(v.get('last') or 0,v['start'],x.get('settledAt') or 0)
+    for raw_k,entry in native.items():
+        parent,x,sub=entry if len(entry)==3 else (entry[0],entry[1],{})
+        if parent not in nodes:
+            continue
+        pnode=nodes[parent]
+        sub_id=raw_k.removeprefix('codex:') if raw_k.startswith('codex:') else raw_k
+        prov=pnode.get('provider')
+        if 'codex:'+sub_id in nodes:
+            k='codex:'+sub_id
+            src='Codex'
+        elif prov=='antigravity' or str(x.get('run') or '').startswith('acp-child-run:'):
+            k='agy:'+sub_id
+            src='Antigravity'
+        else:
+            k='codex:'+sub_id if prov in (None,'codex') else f'{prov}:{sub_id}'
+            src=_ENGINES.get(prov,'Codex')
+        v=nodes.setdefault(k,dict(id=k,source=src,origin='orca_desktop',logs=[],count=0,detail='',last=0))
+        if not v.get('origin'):v['origin']='orca_desktop'
+        if not v.get('project') and pnode.get('project'):v['project']=pnode['project']
+        if not v.get('workspace') and pnode.get('workspace'):v['workspace']=pnode['workspace']
+        v.update(parent=parent,title=x.get('label') or '@agent',start=x.get('startedAt') or pnode['start'],effort=x.get('effort') or v.get('effort') or sub.get('effort'),model=x.get('model') or v.get('model') or sub.get('model',''),status=status(x.get('state')))
+        v['last']=max(v.get('last') or 0,v['start'],x.get('settledAt') or 0,sub.get('last') or 0)
         if x.get('lastMessage'):v['detail']=clean(x['lastMessage'])
+        for field in ('logs','activity','count','workerActivity','context','preview','reasoning','userText'):
+            if not v.get(field) and sub.get(field):
+                v[field]=sub[field]
+        if v.get('steps') is None and sub.get('steps') is not None:
+            v['steps']=sub['steps']
     try:
         items,errors=dsh.sessions(clean)
         by_id={n['id']:n for n in items}
@@ -529,7 +733,7 @@ def sessions_tree(rows,warnings):
         items.sort(key=lambda r:r['start'])
         r=items[-1]
         src=r['source']
-        harness=('Codex Desktop' if r.get('origin')!='orca_desktop' else 'Orca') if src=='Codex' else src
+        harness=('Codex Desktop' if r.get('origin')!='orca_desktop' else 'Orca') if src=='Codex' else ('Orca' if r.get('origin')=='orca_desktop' else src)
         project=r.get('project') or '@workspace'
         if project.startswith('folder:') or project==Path.home().name:project='@workspace'
 
@@ -542,12 +746,14 @@ def sessions_tree(rows,warnings):
         if tid in goals:r['progress']=dict(goal=goals[tid])
         if src=='OpenCode':title=r['session_title']
         logs=sorted((l for x in items for l in x['logs']),key=lambda l:l['time'],reverse=True)
+        activity=activity_rows(items,limit=120 if r['status']=='running' else 40)
         ws=str(r.get('botGroup') or r.get('workspace') or project).split('::')[-1].replace(chr(92),'/').lower()
         if project=='@workspace':ws=project
         ctx=r.get('context') or {}
         used,window=ctx.get('usedTokens'),ctx.get('windowTokens')
         ctx=dict(used=used,window=window,**({'estimated':True} if ctx.get('estimated') else {})) if isinstance(used,(int,float)) and used>=0 and isinstance(window,(int,float)) and window>0 else None
         out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if src=="Orca" or r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=max(x['last'] for x in items),count=sum(x['count'] for x in items),logs=logs[:24],rounds=[summary(x) for x in reversed(items[-16:])],tasks=r.get('tasks',[]),progress=r.get('progress') or {},total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
+        if activity:out[k]['activity']=activity
         if src=='DSH':
             parent_key=r.get('parent')
             raw=r.get('parentRaw')
@@ -662,6 +868,7 @@ def serve():
                 for n in data['nodes']:
                     n['logs']=n['logs'][:5]
                     n['rounds']=n['rounds'][:3]
+                    n['activity']=n.get('activity',[])[-40:]
                 data['warnings'].append('@activity ×5 · @history ×3')
             respond(seq,data)
         except Exception as exc:

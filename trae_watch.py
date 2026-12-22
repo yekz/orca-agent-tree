@@ -11,7 +11,7 @@ import os
 import re
 from pathlib import Path
 
-from activity import tool_command
+from activity import activity_rows, finish_activity, settle_activity, tool_command
 
 LIMIT = 100
 DETAIL = 10
@@ -118,7 +118,7 @@ def _state(ino=None, mtime=0):
                 status='unknown', first=0, last=0, turn_start=0,
                 turn_count=0, user_count=0, preview='', messages=[],
                 recent_users=[], logs=[], calls={}, call_count=0,
-                context=None, window=0)
+                context=None, window=0, activity=[])
 
 
 def _record_user(state, text, stamp, turn=None):
@@ -169,13 +169,23 @@ def _record_call(state, item, stamp):
     state['calls'][key] = log
     state['logs'].insert(0, log)
     del state['logs'][40:]
+    state['activity'].append([stamp or state['last'], 'tool', 'running', key])
+    if len(state['activity']) > 240:
+        del state['activity'][:120]
     state['call_count'] += 1
 
 
 def _record_output(state, item):
     log = state['calls'].get(item.get('call_id'))
     if log:
-        log['state'] = 'failed' if item.get('is_error') else 'completed'
+        outcome = 'failed' if item.get('is_error') else 'completed'
+        log['state'] = outcome
+        finish_activity(state, item.get('call_id'), outcome)
+        return
+    for entry in reversed(state['activity']):
+        if len(entry) > 3 and entry[3] == item.get('call_id'):
+            entry[2] = 'failed' if item.get('is_error') else 'completed'
+            break
 
 
 def _history_mutation(state, payload, stamp):
@@ -208,6 +218,10 @@ def _history_mutation(state, payload, stamp):
             _record_call(state, item, stamp)
         elif kind in OUTPUTS:
             _record_output(state, item)
+        elif kind == 'reasoning':
+            state['activity'].append([stamp or state['last'], 'thinking', 'completed'])
+            if len(state['activity']) > 480:
+                del state['activity'][:240]
         elif kind == 'message':
             text = _text(item.get('content'))
             if item.get('role') == 'assistant':
@@ -225,6 +239,10 @@ def _response_item(state, payload, stamp):
         _record_call(state, payload, stamp)
     elif kind in OUTPUTS:
         _record_output(state, payload)
+    elif kind == 'reasoning':
+        state['activity'].append([stamp or state['last'], 'thinking', 'completed'])
+        if len(state['activity']) > 480:
+            del state['activity'][:240]
     elif kind == 'message' and payload.get('role') == 'assistant':
         text = _text(payload.get('content'))
         if text.strip():
@@ -249,6 +267,7 @@ def _event_msg(state, payload, stamp):
             for log in state['logs']:
                 if log['state'] == 'running':
                     log['state'] = 'unknown'
+            settle_activity(state, 'interrupted' if kind == 'turn_aborted' else 'unknown')
         if kind in ('task_complete', 'turn_complete'):
             text = payload.get('last_agent_message')
             if isinstance(text, str) and text.strip():
@@ -398,6 +417,10 @@ def collect():
             row['turnStart'] = state['turn_start']
         if index < DETAIL and state['messages']:
             row['messages'] = state['messages'][-MESSAGES:]
+        if index < DETAIL:
+            samples = activity_rows([dict(activity=state['activity'])])
+            if samples:
+                row['activity'] = samples
         rows.append(row)
     for key in list(_CACHE):
         if key not in selected:
