@@ -27,7 +27,7 @@ Orca のサイドバーでローカルの AI セッション、サブエージ�
 Python 3.10 以降を PATH に追加し、プラグインから Agent Tree をインストールします。ワーカーの権限を確認し、ツリーのアイコンを開きます。
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.3.3
+orca plugin install yekz/orca-agent-tree@v1.3.4
 ```
 
 ## 実行の詳細

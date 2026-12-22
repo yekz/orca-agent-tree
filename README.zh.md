@@ -50,7 +50,7 @@ Qoder CLI 与 Qoder CN 分别显示 `~/.qoder/projects` 和 `~/.qoder-cn/project
 若市场尚未收录，可以使用下面的 Git 安装命令。请先核对权限，在 Orca 主机上配置可信的 Python，修改 PATH 后重启 Orca。
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.3.3
+orca plugin install yekz/orca-agent-tree@v1.3.4
 ```
 
 ## 执行详情

@@ -1,3 +1,7 @@
+# 1.3.4
+
+- Refresh the plugin cover image with a larger hero panel showcasing Needs you prompts, bots, multi-harness and paired-device rows, 3-level nested subagents, parallel active tasks, activity sparklines, and vertical effort tier bars.
+
 # 1.3.3
 
 - Read live task lists from Orca `update_steps` and `todo_write` tool calls (including Antigravity sessions and subagents) and render progress rows on nested nodes in the Current Session dock.
