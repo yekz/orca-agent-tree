@@ -144,6 +144,9 @@ export const languages = {
     "supportGuide": "接入指南",
     "supportPrLink": "提交 PR",
     "showCurrent": "显示当前会话",
+    "showDetails": "显示执行详情",
+    "copy": "复制",
+    "copied": "已复制",
     "deviceLoading": "加载中…"
   },
   "en": {
@@ -291,6 +294,9 @@ export const languages = {
     "supportGuide": "Integration guide",
     "supportPrLink": "Open a PR",
     "showCurrent": "Show current session",
+    "showDetails": "Show execution details",
+    "copy": "Copy",
+    "copied": "Copied",
     "deviceLoading": "Loading…"
   },
   "ja": {
@@ -438,6 +444,9 @@ export const languages = {
     "supportGuide": "接続ガイド",
     "supportPrLink": "PR を送る",
     "showCurrent": "現在のセッションを表示",
+    "showDetails": "実行詳細を表示",
+    "copy": "コピー",
+    "copied": "コピー済み",
     "deviceLoading": "読み込み中…"
   },
   "ko": {
@@ -585,6 +594,9 @@ export const languages = {
     "supportGuide": "연동 가이드",
     "supportPrLink": "PR 제출",
     "showCurrent": "현재 세션 표시",
+    "showDetails": "실행 세부 정보 표시",
+    "copy": "복사",
+    "copied": "복사됨",
     "deviceLoading": "불러오는 중…"
   },
   "fr": {
@@ -732,6 +744,9 @@ export const languages = {
     "supportGuide": "Guide d’intégration",
     "supportPrLink": "Ouvrir une PR",
     "showCurrent": "Afficher la session en cours",
+    "showDetails": "Afficher les détails d'exécution",
+    "copy": "Copier",
+    "copied": "Copié",
     "deviceLoading": "Chargement…"
   },
   "de": {
@@ -879,6 +894,9 @@ export const languages = {
     "supportGuide": "Integrationsleitfaden",
     "supportPrLink": "PR öffnen",
     "showCurrent": "Aktuelle Sitzung anzeigen",
+    "showDetails": "Ausführungsdetails anzeigen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
     "deviceLoading": "Wird geladen…"
   },
   "es": {
@@ -1026,6 +1044,9 @@ export const languages = {
     "supportGuide": "Guía de integración",
     "supportPrLink": "Enviar una PR",
     "showCurrent": "Mostrar sesión actual",
+    "showDetails": "Mostrar detalles de ejecución",
+    "copy": "Copiar",
+    "copied": "Copiado",
     "deviceLoading": "Cargando…"
   },
   "pt": {
@@ -1173,6 +1194,9 @@ export const languages = {
     "supportGuide": "Guia de integração",
     "supportPrLink": "Abrir uma PR",
     "showCurrent": "Mostrar sessão atual",
+    "showDetails": "Mostrar detalhes da execução",
+    "copy": "Copiar",
+    "copied": "Copiado",
     "deviceLoading": "Carregando…"
   },
   "ru": {
@@ -1320,6 +1344,9 @@ export const languages = {
     "supportGuide": "Руководство по интеграции",
     "supportPrLink": "Отправить PR",
     "showCurrent": "Показывать текущую сессию",
+    "showDetails": "Показывать детали выполнения",
+    "copy": "Копировать",
+    "copied": "Скопировано",
     "deviceLoading": "Загрузка…"
   },
   "tr": {
@@ -1467,6 +1494,9 @@ export const languages = {
     "supportGuide": "Entegrasyon kılavuzu",
     "supportPrLink": "PR gönder",
     "showCurrent": "Geçerli oturumu göster",
+    "showDetails": "Yürütme ayrıntılarını göster",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
     "deviceLoading": "Yükleniyor…"
   },
   "id": {
@@ -1614,6 +1644,9 @@ export const languages = {
     "supportGuide": "Panduan integrasi",
     "supportPrLink": "Kirim PR",
     "showCurrent": "Tampilkan sesi saat ini",
+    "showDetails": "Tampilkan detail eksekusi",
+    "copy": "Salin",
+    "copied": "Disalin",
     "deviceLoading": "Memuat…"
   },
   "hi": {
@@ -1761,6 +1794,9 @@ export const languages = {
     "supportGuide": "इंटीग्रेशन गाइड",
     "supportPrLink": "PR भेजें",
     "showCurrent": "वर्तमान सत्र दिखाएँ",
+    "showDetails": "निष्पादन विवरण दिखाएँ",
+    "copy": "कॉपी करें",
+    "copied": "कॉपी किया गया",
     "deviceLoading": "लोड हो रहा है…"
   },
   "bn": {
@@ -1908,6 +1944,9 @@ export const languages = {
     "supportGuide": "ইন্টিগ্রেশন গাইড",
     "supportPrLink": "PR পাঠান",
     "showCurrent": "বর্তমান সেশন দেখান",
+    "showDetails": "চালানোর বিবরণ দেখান",
+    "copy": "কপি",
+    "copied": "কপি হয়েছে",
     "deviceLoading": "লোড হচ্ছে…"
   },
   "ar": {
@@ -2055,6 +2094,9 @@ export const languages = {
     "supportGuide": "دليل التكامل",
     "supportPrLink": "إرسال PR",
     "showCurrent": "إظهار الجلسة الحالية",
+    "showDetails": "إظهار تفاصيل التنفيذ",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
     "deviceLoading": "جارٍ التحميل…"
   },
   "ur": {
@@ -2202,6 +2244,9 @@ export const languages = {
     "supportGuide": "انضمام گائیڈ",
     "supportPrLink": "PR بھیجیں",
     "showCurrent": "موجودہ سیشن دکھائیں",
+    "showDetails": "عمل درآمد کی تفصیلات دکھائیں",
+    "copy": "کاپی",
+    "copied": "کاپی ہو گیا",
     "deviceLoading": "لوڈ ہو رہا ہے…"
   }
 }

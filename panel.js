@@ -202,9 +202,16 @@ try{hiddenFields=new Set(JSON.parse(localStorage.getItem('hiddenFields')||'[]'))
 const enabled=key=>!hiddenFields.has(key)
 let showCurrent=true
 try{showCurrent=localStorage.getItem('showCurrent')!=='0'}catch{}
+let showDetails=true
+try{showDetails=localStorage.getItem('showDetails')!=='0'}catch{}
 let currentOpen=true
 try{currentOpen=localStorage.getItem('currentOpen')!=='0'}catch{}
-function applyViewOptions(){$('#current').hidden=!showCurrent}
+function applyViewOptions(){
+ $('#current').hidden=!showCurrent
+ const aside=$('aside')
+ if(aside)aside.hidden=!showDetails
+ if(!showDetails){info.hidden=true;$('#toggle').ariaExpanded='false'}
+}
 const fields=$('#fields')
 let remoteIds=[],remoteBusy=false,remoteNext=0,remoteLoaded=false
 let remoteData={hosts:[],nodes:[],warnings:[]}
@@ -331,19 +338,50 @@ function supportInfo(){
   links.append(a)
  }
  box.append(links)
+ const repoUrl='https://github.com/yekz/orca-agent-tree'
+ const copyRow=document.createElement('div')
+ copyRow.className='repoCopy'
+ const urlInput=document.createElement('input')
+ urlInput.type='text';urlInput.readOnly=true;urlInput.value=repoUrl;urlInput.className='repoUrl'
+ urlInput.setAttribute('aria-label',L.supportRepo)
+ urlInput.onclick=()=>urlInput.select()
+ const copyBtn=document.createElement('button')
+ copyBtn.type='button';copyBtn.className='copyBtn';copyBtn.textContent=L.copy
+ let copyTimer
+ copyBtn.onclick=async()=>{
+  let ok=false
+  try{
+   if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(repoUrl);ok=true}
+  }catch{}
+  if(!ok){
+   try{urlInput.select();urlInput.setSelectionRange(0,repoUrl.length);ok=document.execCommand('copy')}catch{}
+  }
+  if(ok){
+   copyBtn.textContent=L.copied;copyBtn.classList.add('copied')
+   clearTimeout(copyTimer)
+   copyTimer=setTimeout(()=>{copyBtn.textContent=L.copy;copyBtn.classList.remove('copied')},1600)
+  }
+ }
+ copyRow.append(urlInput,copyBtn)
+ box.append(copyRow)
 }
 function viewOptions(){
  const box=$('#viewOptions')
  box.replaceChildren()
- const label=document.createElement('label'),check=document.createElement('input')
- check.type='checkbox';check.id='showCurrent';check.checked=showCurrent
- check.onchange=()=>{
-  showCurrent=check.checked
-  try{localStorage.setItem('showCurrent',showCurrent?'1':'0')}catch{}
-  applyViewOptions()
+ for(const [id,labelText,get,set] of [
+  ['showCurrent',L.showCurrent,()=>showCurrent,v=>{showCurrent=v}],
+  ['showDetails',L.showDetails,()=>showDetails,v=>{showDetails=v}]
+ ]){
+  const label=document.createElement('label'),check=document.createElement('input')
+  check.type='checkbox';check.id=id;check.checked=get()
+  check.onchange=()=>{
+   set(check.checked)
+   try{localStorage.setItem(id,check.checked?'1':'0')}catch{}
+   applyViewOptions()
+  }
+  label.append(check,labelText)
+  box.append(label)
  }
- label.append(check,L.showCurrent)
- box.append(label)
 }
 function dshBridgeInfo(){
  const box=$('#dshBridge')
@@ -459,7 +497,7 @@ $('#options').onchange=({target})=>{
  else hiddenFields.add(target.value)
  updateFields()
 }
-$('#defaults').onclick=()=>{fieldKeys=[...defaultOrder];hiddenFields.clear();Object.assign(limits,initialLimits);showCurrent=true;currentOpen=true;try{localStorage.removeItem("limits");localStorage.removeItem("showCurrent");localStorage.removeItem("currentOpen")}catch{};applyViewOptions();renderSettings();updateFields()}
+$('#defaults').onclick=()=>{fieldKeys=[...defaultOrder];hiddenFields.clear();Object.assign(limits,initialLimits);showCurrent=true;showDetails=true;currentOpen=true;try{localStorage.removeItem("limits");localStorage.removeItem("showCurrent");localStorage.removeItem("showDetails");localStorage.removeItem("currentOpen")}catch{};applyViewOptions();renderSettings();updateFields()}
 const options=$('#options')
 let drag
 function commitOrder(){

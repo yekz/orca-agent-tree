@@ -27,7 +27,7 @@ Suivez les sessions IA locales, les sous-agents et les tâches par projet dans l
 Ajoutez Python 3.10 ou plus récent au PATH. Installez Agent Tree depuis les extensions, vérifiez les droits du processus et ouvrez l’icône en arbre.
 
 ```sh
-orca plugin install yekz/orca-agent-tree@v1.3.4
+orca plugin install yekz/orca-agent-tree@v1.3.5
 ```
 
 ## Détails d’exécution

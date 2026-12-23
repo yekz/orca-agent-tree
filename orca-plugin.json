@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "agent-tree",
   "name": "Agent Tree · AI Session & Subagent Monitor",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "description": "Monitor local Orca, Codex, OpenCode, DeepSeek Harness, Antigravity, Trae and Qoder sessions. Track subagents, task trees, reasoning effort and context usage in one sidebar.",
   "engines": {
     "orca": ">=1.4.311"

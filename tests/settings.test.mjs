@@ -17,13 +17,22 @@ test('settings dialog has two columns and lists supported harnesses with reposit
  assert.match(block,/\/pulls/)
  assert.match(js,/function renderSettings\(\)\{[\s\S]*supportInfo\(\)/)
 })
-test('current session dock can be hidden from settings and persisted',()=>{
+test('current session dock and execution details can be hidden from settings and persisted',()=>{
  assert.match(html,/id="viewOptions"/)
  assert.match(js,/localStorage\.getItem\('showCurrent'\)/)
- assert.match(js,/localStorage\.setItem\('showCurrent'/)
+ assert.match(js,/localStorage\.setItem\(id,check\.checked\?'1':'0'\)/)
+ assert.match(js,/localStorage\.getItem\('showDetails'\)/)
  assert.match(js,/\$\('#current'\)\.hidden=!showCurrent/)
+ assert.match(js,/aside\.hidden=!showDetails/)
+ assert.match(css,/aside\[hidden\]\{display:none\}/)
  assert.match(js,/function renderSettings\(\)\{[\s\S]*viewOptions\(\)/)
  assert.match(css,/#viewOptions label\{/)
+})
+test('settings support section shows a one-click copyable GitHub URL',()=>{
+ assert.match(js,/className='repoCopy'/)
+ assert.match(js,/navigator\.clipboard\.writeText\(repoUrl\)/)
+ assert.match(js,/document\.execCommand\('copy'\)/)
+ assert.match(css,/\.repoCopy\{/)
 })
 test('settings checkbox rows align with section headings and keep remote sessions in the right column',()=>{
  assert.doesNotMatch(css,/#limits label,#devices label\{[^}]*padding-inline-start:43px/)
@@ -37,7 +46,7 @@ test('settings checkbox rows align with section headings and keep remote session
  assert.ok(right.indexOf('id="limits"')>=0&&right.indexOf('id="support"')>=0)
 })
 test('every language translates the settings support section',()=>{
- const keys=['supportTitle','supportOrca','supportCodex','supportOpenCode','supportDsh','supportAntigravity','supportPr','supportRepo','supportGuide','supportPrLink','showCurrent']
+ const keys=['supportTitle','supportOrca','supportCodex','supportOpenCode','supportDsh','supportAntigravity','supportPr','supportRepo','supportGuide','supportPrLink','showCurrent','showDetails','copy','copied']
  for(const [code,strings] of Object.entries(languages))for(const key of keys){
   assert.equal(typeof strings[key],'string',code+' '+key)
   assert.ok(strings[key].trim(),code+' '+key)

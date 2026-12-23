@@ -1,3 +1,9 @@
+# 1.3.5
+
+- Add a **Show execution details** toggle in Settings alongside **Show current session**, persisted locally and properly hiding the bottom `<aside>` bar when turned off.
+- Add a one-click copyable GitHub repository URL row in Settings for sandboxed plugin panels where external links cannot open directly.
+- Translate `showDetails`, `copy`, and `copied` across all 15 supported languages.
+
 # 1.3.4
 
 - Refresh the plugin cover image with a larger hero panel showcasing Needs you prompts, bots, multi-harness and paired-device rows, 3-level nested subagents, parallel active tasks, activity sparklines, and vertical effort tier bars.
