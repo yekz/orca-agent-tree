@@ -1,3 +1,8 @@
+# 1.3.6
+
+- Show three reasoning levels for Gemini 4 Carbon, seven for GPT-6.3 Astra including Persistent, and six for GPT-6 and GPT-6.2 Astra. Keep bars evenly sized at fractional display scales.
+- Highlight Codex Fast mode in Orca sessions with an upward sweep across filled bars. Show a static lightning bolt when reduced motion is enabled.
+
 # 1.3.5
 
 - Add a **Show execution details** toggle in Settings alongside **Show current session**, persisted locally and properly hiding the bottom `<aside>` bar when turned off.

@@ -205,11 +205,24 @@ button.metric[data-section=team]{background:transparent;text-decoration:none;tra
 .metric[data-section=team]:focus-visible{outline-offset:2px}
 
 .model .effort{flex:none;font-size:10px;opacity:.9}
-.model .effortMeter{display:inline-flex;flex-direction:column-reverse;justify-content:space-between;width:9px;height:12px;gap:1px;vertical-align:middle;opacity:1}
-.model .effortMeter>i{display:block;flex:1 1 0;min-height:1px;border-radius:1px;background:color-mix(in srgb,var(--dim) 34%,transparent)}
+.model .effortMeter{display:inline-flex;flex-direction:column-reverse;width:9px;gap:var(--effort-1,1px);vertical-align:middle;opacity:1}
+.model .effortMeter>i{display:block;flex:none;height:var(--effort-2,2px);background:color-mix(in srgb,var(--dim) 34%,transparent)}
+.model .effortMeter:has(>i:nth-child(6))>i{height:var(--effort-1,1px)}
+.model .effortMeter:has(>i:last-child:nth-child(3))>i{height:var(--effort-3,3px)}
 .model .effortMeter.effort-low>i.on{background:#3fb950}
 .model .effortMeter.effort-mid>i.on{background:#58a6ff}
 .model .effortMeter.effort-high>i.on{background:#f85149}
+@keyframes fastSweep{
+ 0%,26%,100%{filter:brightness(1);transform:scaleX(1)}
+ 12%{filter:brightness(1.65);transform:scaleX(1.28)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .model .effortMeter.fast>i.on{animation:fastSweep 1.6s ease-in-out infinite}
+}
+@media(prefers-reduced-motion:reduce){
+ .model .effortMeter.fast::after{content:'⚡︎';position:absolute;right:100%;font-size:11px;line-height:1;color:var(--fg)}
+ .model .effortMeter.fast{position:relative;margin-inline-start:12px;justify-content:center}
+}
 
 .languages{position:relative;font:12px var(--orca-font-mono,monospace);color:var(--dim);padding:5px}
 .languages select{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}

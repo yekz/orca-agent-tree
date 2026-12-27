@@ -380,6 +380,8 @@ def orca(opened=frozenset(), owners=None):
             if not effort and ss.get('provider')=='antigravity':
                 effort=agy_cursor_effort(links)
             turns[key]=dict(turnCount=counts.get(sid),effort=effort,context=orca_context(b),chatName=ss.get('conversationName'),provider=ss.get('provider'),nativeId=(links[-1].get('handle') or {}).get('nativeId') if links else None,fallback=fallback,sid=sid,project=project,workspace=ss.get('location',{}).get('workspaceId') or project,id=key,parent=None,title=project or 'Orca',source='Orca',model=selected_model(ss),status=status(b.get('state')),start=start,last=b.get('completedAt') or start,detail='',logs=[],count=0,uid=b.get('userItemId'),tid=b.get('turnId'))
+            if ss.get('provider')=='codex' and (ss.get('options') or {}).get('serviceTier')=='priority':
+                turns[key]['fast']=True
         for turn in turns.values():
             link=links_by_child.get(turn['sid'])
             if link:
@@ -800,6 +802,7 @@ def sessions_tree(rows,warnings):
         if not live_turn and not is_orca and now()-last_ts>6*3600*1000:
             prog={}
         out[k]=dict(effort=r.get('effort') or (efforts.get(tid) if src in ('Codex','Orca') else None),context=ctx,id=k,parent=alias.get(parents.get(k)),source=src,harness=harness,project=label(project),wid=hashlib.sha1(ws.encode()).hexdigest()[:14],preview=excerpt(r) if src=="Orca" or r["status"]=="running" else "",title=label(title) or '@untitled',status=r['status'],model=r['model'],start=items[0]['start'],last=last_ts,count=sum(x['count'] for x in items),logs=logs,rounds=[summary(x) for x in reversed(kept_rounds)],tasks=r.get('tasks',[]),progress=prog,total=r.get('turnCount') or len(items),failed=any(x['status']=='failed' for x in items))
+        if r.get('fast'):out[k]['fast']=True
         if activity:out[k]['activity']=activity
         if src=='DSH':
             parent_key=r.get('parent')

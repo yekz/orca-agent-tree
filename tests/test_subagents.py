@@ -44,6 +44,26 @@ def _make_orca_db(base: Path, rows, sessions):
 
 
 class SubagentCollectionTests(unittest.TestCase):
+    def test_fast_only_for_codex_priority(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sessions = {
+                sid: {"provider": provider, "options": {"serviceTier": tier, "effort": "max"}}
+                for sid, provider, tier in [
+                    ("fast", "codex", "priority"), ("normal", "codex", "default"),
+                    ("unknown", "codex", None), ("other", "antigravity", "priority")
+                ]
+            }
+            rows = [dict(session_id=sid, item_id="turn-"+sid, kind="turn",
+                         payload={"body": {"state": "working", "startedAt": tree.now()}})
+                    for sid in sessions]
+            _make_orca_db(Path(tmp), rows, sessions)
+            with patch.dict("os.environ", {"ORCA_USER_DATA_PATH": tmp}), \
+                 patch.object(dsh, "active", return_value=None), patch.object(dsh, "quota", return_value=None):
+                turns, _, _, _ = tree.orca(set(sessions))
+                nodes = tree.sessions_tree(turns.values(), [])["nodes"]
+            self.assertEqual(len(nodes), 4)
+            self.assertEqual([n["id"] for n in nodes if n.get("fast")], ["Orca:fast"])
+
     def setUp(self):
         tree._AGY_CACHE.clear()
 

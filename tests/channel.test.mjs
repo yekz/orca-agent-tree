@@ -52,3 +52,30 @@ test('effort badge renders vertical tier bars with low green, mid blue, high red
  assert.equal((opMax.match(/<i\b/g)||[]).length,5)
  assert.equal((opMax.match(/class="on"/g)||[]).length,5)
 })
+test('model scales keep a stable count and fill each tier in catalog order',()=>{
+ for(const [engine,model,levels] of [
+  ['Antigravity','gemini-4-carbon','low medium high'],
+  ['Codex','gpt-6.3-astra','low medium high xhigh max ultra persistent'],
+  ['Codex','gpt-6.2-astra','low medium high xhigh max ultra'],
+  ['Codex','gpt-6-astra','low medium high xhigh max ultra']
+ ]){
+  const scale=levels.split(' ')
+  for(const [filled,effort] of ['off',...scale].entries()){
+   const html=render({source:'Orca',engine,model,effort})
+   assert.equal((html.match(/<i\b/g)||[]).length,scale.length)
+   assert.equal((html.match(/class="on"/g)||[]).length,filled)
+   assert.ok(html.includes('('+filled+'/'+scale.length+')'))
+  }
+ }
+ assert.match(render({source:'Codex',model:'OpenAI / GPT-6.3-Astra',effort:'extra_high'}),/4\/7/)
+})
+test('Fast highlights only filled tiers and preserves the normal meter',()=>{
+ const node={source:'Orca',engine:'Codex',model:'gpt-6.3-astra',effort:'max'}
+ assert.doesNotMatch(render(node),/ Fast| fast|animation-delay/)
+ const html=render({...node,fast:true})
+ assert.match(html,/effort-high fast/)
+ assert.match(html,/5\/7\) · Fast/)
+ assert.equal(html.match(/animation-delay/g).length,5)
+ assert.equal(html.match(/<i\b/g).length,7)
+ assert.doesNotMatch(render({...node,fast:true,effort:'off'}),/animation-delay/)
+})

@@ -7,28 +7,55 @@ let preference=''
 try{preference=localStorage.getItem('language')||''}catch{}
 function choose(lang){return Object.hasOwn(languages,lang)?lang:'en'}
 let locale=choose(preference||hostLang),L=languages[locale]
+// Use whole device pixels for both bars and gaps, including after a zoom change.
+function sizeEffortBars(){
+ const dpr=window.devicePixelRatio||1
+ for(const size of [1,2,3]){
+  document.documentElement.style.setProperty('--effort-'+size,Math.max(1,Math.round(size*dpr))/dpr+'px')
+ }
+ window.matchMedia('(resolution: '+dpr+'dppx)').addEventListener('change',sizeEffortBars,{once:true})
+}
+sizeEffortBars()
+// Tree refreshes replace the bars. Keep their sweep on the document timeline.
+document.addEventListener('animationstart',event=>{
+ if(event.animationName!=='fastSweep')return
+ for(const animation of event.target.getAnimations()){
+  if(animation.animationName==='fastSweep')animation.startTime=0
+ }
+})
 function effortLabel(level){
  if(locale!=='zh')return level
- return ({none:'无',off:'关闭',minimal:'最低',low:'低',medium:'中',high:'高',xhigh:'极高',extrahigh:'极高',veryhigh:'很高',max:'最高',ultra:'超高',auto:'自动',adaptive:'自适应',enabled:'开启',disabled:'关闭',on:'开启',default:'默认'})[level.replace(/[_-]/g,'')]||level
+ return ({none:'无',off:'关闭',minimal:'最低',low:'低',medium:'中',high:'高',xhigh:'极高',extrahigh:'极高',veryhigh:'很高',max:'最高',ultra:'超高',persistent:'持续',auto:'自动',adaptive:'自适应',enabled:'开启',disabled:'关闭',on:'开启',default:'默认'})[level.replace(/[_-]/g,'')]||level
 }
-function effortBadge(level,n){
- const key=level.replace(/[_-]/g,'')
+// Ordered as in Orca's model catalog, using the unprefixed model ID.
+const astraScale=['low','medium','high','xhigh','max','ultra']
+const effortScales=new Map([
+ ['gemini-4-carbon',['low','medium','high']],
+ ['gpt-6.3-astra',[...astraScale,'persistent']],
+ ['gpt-6.2-astra',astraScale],
+ ['gpt-6-astra',astraScale]
+])
+function effortBadge(level,n,id){
+ const key=level.replace(/[_-]/g,'').replace(/^(extra|very)high$/,'xhigh')
  const engine=String(n.engine||n.source||'').toLowerCase()
- let total=(engine==='antigravity'||engine==='codex')?4:3
+ const scale=effortScales.get(id)
+ let total=scale?.length??(['antigravity','codex'].includes(engine)?4:3)
  let filled=null
  if(/^(none|off|disabled)$/.test(key))filled=0
+ else if(scale)filled=scale.indexOf(key)+1||null
  else if(key==='minimal'){total=5;filled=1}
- else if(key==='low'){filled=total===5?2:1}
- else if(key==='medium'){filled=total===5?3:2}
- else if(key==='high'){filled=total===5?4:3}
- else if(/^(xhigh|extrahigh|veryhigh)$/.test(key)){total=Math.max(total,4);filled=total===5?4:4}
+ else if(key==='low')filled=1
+ else if(key==='medium')filled=2
+ else if(key==='high')filled=3
+ else if(key==='xhigh'){total=4;filled=4}
  else if(/^(max|ultra)$/.test(key)){total=5;filled=5}
  const text=effortLabel(level)
  if(filled===null)return `<span class="effort" title="${L.effort} · ${esc(text)}">${esc(text)}</span>`
  const cls=filled<=0?'effort-off':filled===1?'effort-low':filled<=Math.ceil(total/2)?'effort-mid':'effort-high'
- const bars=Array.from({length:total},(_,i)=>'<i'+(i<filled?' class="on"':'')+'></i>').join('')
- const tip=`${L.effort} · ${text} (${filled}/${total})`
- return `<span class="effort effortMeter ${cls}" title="${esc(tip)}" aria-label="${esc(tip)}">${bars}</span>`
+ const fast=n.fast===true && filled>0
+ const bars=Array.from({length:total},(_,i)=>'<i'+(i<filled?' class="on"':'')+(fast&&i<filled?' style="animation-delay:'+(i*110-1600)+'ms"':'')+'></i>').join('')
+ const tip=`${L.effort} · ${text} (${filled}/${total})${fast?' · Fast':''}`
+ return `<span class="effort effortMeter ${cls}${fast?' fast':''}" title="${esc(tip)}" aria-label="${esc(tip)}">${bars}</span>`
 }
 const $=s=>document.querySelector(s), tree=$('#tree'), info=$('#info')
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -597,7 +624,7 @@ function modelBadge(n){
  const channel=({'dsh-opencode-go':'OC Go','dsh-opencode-free':'OC Free','workbuddy':'WorkBuddy','workbuddy-global':'WB Global','trae':'Trae','qoder':'Qoder','qoder-cn':'Qoder CN','qoderclicn':'Qoder CN','qodercn':'Qoder CN'})[provider]||provider
  const prefix=channel?'<span class="channel">'+esc(channel)+'</span>':''
  const level=String(n.effort??'').trim().toLowerCase()
- const effort=/^(default|none|off|minimal|low|medium|high|xhigh|extra[_-]?high|max|auto|adaptive|enabled|disabled|ultra|very[_-]?high|on)$/.test(level)?effortBadge(level,n):''
+ const effort=/^(default|none|off|minimal|low|medium|high|xhigh|extra[_-]?high|max|auto|adaptive|enabled|disabled|ultra|persistent|very[_-]?high|on)$/.test(level)?effortBadge(level,n,id):''
  const elapsed=n.status==='running'&&Number.isFinite(n.turnStart)&&n.turnStart>0?
   '<time class="elapsed" dir="ltr" data-start="'+n.turnStart+'" title="'+esc(L.elapsed)+'">'+elapsedText(n.turnStart)+'</time>':''
  const columns={...signals(n),...secondary(n),elapsed,channel:prefix,icon,model:n.terminal&&!n.model?'':'<span class="modelName">'+esc(label)+'</span>',effort,context:contextRing(n)}
