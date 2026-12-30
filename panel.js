@@ -316,6 +316,10 @@ async function pollRemote(){
    remoteIds=result.hosts.map(h=>h.id).filter(id=>!excluded.includes(id))
    if(remoteIds.length)remoteNext=Date.now()+3000
    remoteData=result
+   if(seedRemoteIssues){
+    seedHistoricalIssues(result.nodes)
+    seedRemoteIssues=false
+   }
    for(const n of result.nodes){
     const before=remoteUpdates.get(n.id)
     if(n.status==='completed'&&n.last>(before??Date.now()-1800000))waiting.add(n.id)
@@ -671,28 +675,65 @@ function acknowledge(n){
  for(const child of n.kids||[])acknowledge(child)
 }
 const readIssues=new Map()
+let shownClearable=[],seedIssues=false,seedRemoteIssues=false
 try{
+ seedIssues=localStorage.getItem('readIssues')===null&&localStorage.getItem('trackedSessions')===null
+ seedRemoteIssues=seedIssues
  for(const [id,value] of JSON.parse(localStorage.getItem('readIssues')||'[]'))readIssues.set(id,value)
 }catch{}
+function clearableIssue(n){
+ return !!n?.ownIssue
+}
+function markIssueRead(n){
+ if(!clearableIssue(n))return false
+ readIssues.delete(n.id)
+ readIssues.set(n.id,{key:n.issueKey,history:n.issueHistory})
+ while(readIssues.size>1500)readIssues.delete(readIssues.keys().next().value)
+ return true
+}
+function saveReadIssues(){
+ try{localStorage.setItem('readIssues',JSON.stringify([...readIssues]))}catch{}
+}
+function seedHistoricalIssues(nodes){
+ for(const n of nodes||[]){
+  n.kids=[]
+  indexIssue(n)
+  markIssueRead(n)
+ }
+ saveReadIssues()
+}
+function clearableIssues(nodes){
+ const result=[],seen=new Set()
+ function visit(n){
+  if(!n||seen.has(n.id))return
+  seen.add(n.id)
+  if(clearableIssue(n))result.push(n)
+  for(const child of n.kids||[])visit(child)
+ }
+ for(const n of nodes||[])visit(n)
+ return result
+}
 function indexIssue(n){
  const current=['failed','interrupted','unknown','idle','blocked'].includes(n.status)
  const history=n.failedAt||n.rounds.find(r=>r.status==='failed')?.start||0
  const token=current?[n.status,n.rounds[0]?.start||n.start,n.total,history].join('/'):history?'failed/'+history:''
  const read=readIssues.get(n.id)
  n.issueKey=token
- n.ownIssue=!!token&&(typeof n.nativeUnread==='boolean'?n.nativeUnread:
-  current?read?.key!==token:read?.history!==history)
+ n.ownIssue=!!token&&n.nativeUnread!==false&&
+  (current?read?.key!==token:read?.history!==history)
  n.issueHistory=history
  n.issue=(current&&n.ownIssue)||n.kids.some(c=>c.issue)
  n.past=(!!history&&n.ownIssue)||n.kids.some(c=>c.past)
 }
 function issueButton(n){
- if(mode!==2||!n.ownIssue||typeof n.nativeUnread==='boolean')return ''
+ if(mode!==2||!clearableIssue(n))return ''
  return '<button class="readIssue" data-read="'+esc(n.id)+'" title="'+esc(L.markRead)+'" aria-label="'+esc(L.markRead)+'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12 5 5 10-10M12 15l2 2 8-9"/></svg></button>'
 }
+function broomButton(id,label){
+ return '<button id="'+id+'" title="'+esc(label)+'" aria-label="'+esc(label)+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3l-9 9m-3-1 5 5 2-2-5-5-2 2ZM9 11c-1 2-3 4-6 5 2 3 6 5 12 5-1-2-1-4-1-5m-7 3 2-2m2 3 1-2"/></svg></button>'
+}
 function broom(){
- if(!waiting.size)return ''
- return '<button id="clearEnded" title="'+L.clear+'" aria-label="'+L.clear+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3l-9 9m-3-1 5 5 2-2-5-5-2 2ZM9 11c-1 2-3 4-6 5 2 3 6 5 12 5-1-2-1-4-1-5m-7 3 2-2m2 3 1-2"/></svg></button>'
+ return waiting.size?broomButton('clearEnded',L.clear):''
 }
 function launchButton(n){
  const action=L.jump
@@ -894,9 +935,14 @@ function draw(changed){
  roots.forEach(index);roots.sort(order)
  const filters=[()=>true,n=>n.live||n.waiting,n=>n.issue||n.past]
  const found=roots.filter(n=>n.hit),visible=found.filter(filters[mode])
+ shownClearable=clearableIssues(found)
  $('nav').innerHTML=[L.sessions,L.running,L.issues].map((x,i)=>{
-  const tab='<button data-filter="'+i+'" aria-pressed="'+(mode===i)+'">'+x+' '+found.filter(filters[i]).length+'</button>'
-  return i===1?'<span class="runningTab">'+tab+broom()+'</span>':tab
+  const count=found.filter(filters[i]).length
+  const badge=i===2&&count?'<span class="issueCount">'+count+'</span>':count
+  const tab='<button data-filter="'+i+'" aria-pressed="'+(mode===i)+'">'+x+' '+badge+'</button>'
+  if(i===1)return '<span class="runningTab">'+tab+broom()+'</span>'
+  if(i===2)return '<span class="runningTab">'+tab+(shownClearable.length?broomButton('clearIssues',L.clearIssues):'')+'</span>'
+  return tab
  }).join('')
  function group(key,cls,title,body,def){
   const opened=openMap[key]??(mode||q?def:(initial[key]??=def))
@@ -1043,11 +1089,8 @@ tree.onclick=e=>{
  if(btn?.dataset.attend){chooseSession(btn.dataset.attend,btn.dataset.jump==='true');return}
  if(btn?.dataset.read){
   const n=data.nodes.find(x=>x.id===btn.dataset.read)
-  if(!n?.ownIssue||typeof n.nativeUnread==='boolean')return
-  readIssues.delete(n.id)
-  readIssues.set(n.id,{key:n.issueKey,history:n.issueHistory})
-  if(readIssues.size>1500)readIssues.delete(readIssues.keys().next().value)
-  try{localStorage.setItem('readIssues',JSON.stringify([...readIssues]))}catch{}
+  if(!markIssueRead(n))return
+  saveReadIssues()
   draw()
   return
  }
@@ -1070,6 +1113,13 @@ $('#fold').onclick=()=>{
 $('nav').onclick=e=>{
  if(e.target.closest('#clearEnded')){
   waiting.clear();saveTracked();reviewed=null;settleRows();return
+ }
+ if(e.target.closest('#clearIssues')){
+  let changed=false
+  for(const n of shownClearable)changed=markIssueRead(n)||changed
+  shownClearable=[]
+  if(changed){saveReadIssues();settleRows()}
+  return
  }
  if(e.target.dataset.filter){reviewed=null;mode=+e.target.dataset.filter;filterChanged()}
 }
@@ -1155,6 +1205,7 @@ async function sync(initial=false){
   }
   result.warnings=result.warnings.map(localize)
   const changed=trackChanges(result)
+  if(seedIssues){seedHistoricalIssues(result.nodes);seedIssues=false}
   metricsStore.observe(result)
   markChanges(result)
   previousLive.clear();data=result;saveTracked();draw(changed)

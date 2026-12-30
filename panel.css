@@ -300,8 +300,9 @@ header button svg{display:block;pointer-events:none}
  margin-inline-end:clamp(0px,calc(6cqi - 18px),12px);
 }
 
-#clearEnded{display:grid;place-items:center;width:22px;min-width:19px;margin-inline-start:0}
+#clearEnded,#clearIssues{display:grid;place-items:center;width:22px;min-width:19px;margin-inline-start:0}
 .runningTab{display:inline-flex;align-items:center;gap:0;min-width:0}
+nav .issueCount{color:var(--fail)}
 nav button:is(:hover,:active,:focus){background:transparent}
 nav button:enabled:hover{color:var(--fg)}
 nav button:focus-visible{outline-offset:2px;border-radius:2px}
@@ -334,7 +335,7 @@ nav button:focus-visible{outline-offset:2px;border-radius:2px}
 
 .readIssue{display:grid;place-items:center;width:24px;height:24px;flex:none;margin-inline-start:4px;color:var(--dim);border-radius:5px}
 .readIssue:hover,.readIssue:focus-visible{color:var(--orca-primary,var(--fg));background:transparent}
-.readIssue svg,.metric svg,#clearEnded svg{display:block;flex:none}
+.readIssue svg,.metric svg,#clearEnded svg,#clearIssues svg{display:block;flex:none}
 .metric[data-section=team]{line-height:1;gap:4px}
 
 @media (prefers-reduced-motion:no-preference){
@@ -515,10 +516,10 @@ footer{justify-content:flex-start}
 .row>.appLaunch{display:grid;place-items:center}
 .row:has(>.appLaunch){padding-inline-end:27px}
 
-.workerLine{display:flex;align-items:center;gap:6px;min-width:0;margin-block:1px 4px;margin-inline:calc(var(--worker-edge,30px) - 21px) 6px;font-size:11px;line-height:1.5;color:var(--dim);white-space:nowrap;overflow:hidden}
+.workerLine{display:flex;align-items:baseline;gap:6px;min-width:0;margin-block:1px 4px;margin-inline:calc(var(--worker-edge,30px) - 21px) 6px;font-size:11px;line-height:1.5;color:var(--dim);white-space:nowrap;overflow:hidden}
 .workerLine .failedCommand{color:var(--fail)}
 /* Reserve the same 15px icon and 6px gap as the session title. */
-.workerLine svg{flex:0 0 15px;width:15px}
+.workerLine svg{flex:0 0 15px;width:15px;align-self:center}
 .twig:has(>.row .via)>.workerLine,.row:has(.via)+.workerLine,.workerLine.hasVia{--worker-edge:51px}
 #currentBody>.workerLine{--worker-edge:24px;margin-bottom:4px}
 #currentBody>.workerLine.hasVia{--worker-edge:45px}

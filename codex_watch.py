@@ -126,16 +126,36 @@ def _failed_output(payload):
     return False
 
 
+def _is_auto_review(row):
+    """Exclude Codex's internal Guardian auto-review threads from session lists."""
+    keys = row.keys()
+    if row["model"] == "codex-auto-review":
+        return True
+    if "thread_source" in keys and row["thread_source"] == "guardian_review":
+        return True
+    if "source" in keys and isinstance(row["source"], str) and row["source"].startswith("{"):
+        try:
+            sub = (json.loads(row["source"]) or {}).get("subagent")
+            if isinstance(sub, dict) and sub.get("other") == "guardian":
+                return True
+        except ValueError:
+            pass
+    return False
+
+
 def collect():
     if not (_HOME/"state_5.sqlite").is_file():return []
     with _LOCK, closing(sqlite3.connect((_HOME/"state_5.sqlite").as_uri()+"?mode=ro",uri=True,timeout=.5)) as db:
         db.row_factory = sqlite3.Row
-        rows = db.execute("""
+        cols = {r[1] for r in db.execute("PRAGMA table_info(threads)").fetchall()}
+        extra = "".join(f",t.{c}" for c in ("source", "thread_source") if c in cols)
+        rows = db.execute(f"""
             SELECT t.id,t.agent_path,t.agent_nickname,t.model,t.rollout_path,t.created_at_ms,
-                   t.updated_at_ms,t.name,t.title,t.originator,t.cwd,e.parent_thread_id
+                   t.updated_at_ms,t.name,t.title,t.originator,t.cwd,e.parent_thread_id{extra}
             FROM threads t LEFT JOIN thread_spawn_edges e ON e.child_thread_id=t.id
             WHERE e.child_thread_id IS NOT NULL OR t.archived=0 OR t.id IN (SELECT parent_thread_id FROM thread_spawn_edges)
             ORDER BY t.created_at_ms DESC""").fetchall()
+        rows = [r for r in rows if not _is_auto_review(r)]
         ids = {r["id"] for r in rows}
         result = []
         now = int(time.time()*1000)

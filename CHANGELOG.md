@@ -1,3 +1,10 @@
+# 1.3.7
+
+- Add a one-click **Clear all issues** broom button next to the Issues tab, localized in all 15 languages, and highlight the Issues count in red whenever there are unread issues.
+- Allow clearing and marking read for unread OpenCode issues (`nativeUnread: true`) alongside other sources while keeping read/hidden native states (`nativeUnread: false`) suppressed, and seed historical issues as read on first install so the Issues tab starts clean.
+- Exclude Codex's internal Guardian auto-review threads (`codex-auto-review` / `guardian_review` / `subagent.other == "guardian"`) from session lists while keeping normal spawned review subagents visible.
+- Baseline-align the live seconds counter with adjacent counts in the activity line while keeping the wrench icon vertically centered.
+
 # 1.3.6
 
 - Show three reasoning levels for Gemini 4 Carbon, seven for GPT-6.3 Astra including Persistent, and six for GPT-6 and GPT-6.2 Astra. Keep bars evenly sized at fractional display scales.

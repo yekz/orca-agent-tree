@@ -79,6 +79,8 @@ test('worker line shows a live countdown before counts',()=>{
  assert.match(since,/>10s</)
  assert.ok(since.indexOf('class="since"')<since.indexOf('<span>1 次思考'),since)
  assert.match(css,/\.workerLine \.since\{[^}]*font-variant-numeric:tabular-nums/)
+ assert.match(css,/\.workerLine\{[^}]*align-items:baseline/)
+ assert.match(css,/\.workerLine svg\{[^}]*align-self:center/)
  assert.ok(panel.indexOf('time[data-start]')>=0)
  assert.ok(panel.indexOf('setInterval(()=>{syncAge();updateTimers()},1000)')>=0)
 })
